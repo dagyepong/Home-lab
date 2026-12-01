@@ -91,11 +91,12 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.traefik-manager.rule=Host(`manager.linuxpad.blog`)"
-      - "traefik.http.routers.traefik-manager.entrypoints=https"
-      - "traefik.http.routers.traefik-manager.tls=true"
-      - "traefik.http.services.traefik-manager.loadbalancer.server.port=80"
-      - "traefik.http.routers.traefik-manager.middlewares=crowdsec@file"
+      - "traefik.http.routers.hlbuilder.rule=Host(`manager.linuxpad.blog`)"
+      - "traefik.http.routers.hlbuilder.entrypoints=https"
+      - "traefik.http.routers.hlbuilder.tls=true"
+      - "traefik.http.routers.hlbuilder.middlewares=crowdsec@file"
+      - "traefik.http.routers.hlbuilder.service=hlbuilder"
+      - "traefik.http.services.hlbuilder.loadbalancer.server.port=80"
     depends_on:
       - backend
     restart: unless-stopped
