@@ -1,0 +1,37 @@
+services:
+  ubooquity:
+    image: linuxserver/ubooquity:latest
+    restart: unless-stopped
+    ports:
+      - "2202:2202/tcp"
+      - "2203:2203/tcp"
+    volumes:
+      - /srv/lsio/ubooquity/config:/config
+      - /srv/lsio/ubooquity/books:/books
+      - /srv/lsio/ubooquity/comics:/comics
+      - /srv/lsio/ubooquity/files:/files
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - MAXMEM=
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.ubooquity.rule=Host(`books.linuxpad.blog`)"
+      - "traefik.http.routers.ubooquity.entrypoints=https"
+      - "traefik.http.routers.ubooquity.tls=true"
+      - "traefik.http.routers.ubooquity.service=ubooquity"
+      - "traefik.http.routers.ubooquity.middlewares=crowdsec@file"
+      - "traefik.http.services.ubooquity.loadbalancer.server.port=2202"
+      - "traefik.http.services.ubooquity.loadbalancer.serverstransport="
+      - "docktail.service.enable=true"
+      - "docktail.service.name=ubooquity"
+      - "docktail.service.port=2202"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
