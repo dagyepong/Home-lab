@@ -5,6 +5,8 @@ services:
     pid: host
     environment:
       - "GLANCES_OPT=-w"
+      - DOCKER_HOST=tcp://socket-proxy:2375
+
     networks:
       - docker-api
       - traefik
