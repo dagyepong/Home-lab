@@ -33,6 +33,12 @@ services:
     image: fnsys/dockhand:latest
     container_name: dockhand
     restart: unless-stopped
+    networks:
+      - docker-api
+      - traefik
+    dns:
+      - 1.1.1.1
+
     labels:
       - docktail.service.enable=true
       - docktail.service.name=dockhand
@@ -41,7 +47,6 @@ services:
       - "traefik.http.routers.headplane.middlewares=crowdsec@file"
 
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - dockhand_data:/app/data
 
   flare:

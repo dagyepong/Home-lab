@@ -66,3 +66,12 @@ CrowdSec’s LAPI port for TRaefik Manager:
 http://crowdsec:8080
 ```
 
+Dockhand Web Gui:
+
+```bash
+
+Use socket-proxy as the host and 2375 as the port in Dockhand. Verify the network overlap with the same docker inspect command; both containers should list traefik_docker-api.
+
+```
+
+connection type: Direct-connection
