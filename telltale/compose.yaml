@@ -40,27 +40,29 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
     labels:
       - "traefik.enable=true"
-
       - "traefik.http.routers.telltale-http.entrypoints=http"
       - "traefik.http.routers.telltale-http.rule=Host(`telltale.linuxpad.blog`)"
       - "traefik.http.routers.telltale-http.middlewares=redir-https"
       - "traefik.http.routers.telltale-http.service=noop@internal"
 
-      - "traefik.http.routers.telltale-https.entrypoints=https"
-      - "traefik.http.routers.telltale-https.rule=Host(`telltale.linuxpad.blog`)"
-      - "traefik.http.routers.telltale-https.tls=true"
-      - "traefik.http.routers.telltale-https.middlewares=gzip,authelia@docker"
-      - "traefik.http.routers.telltale-https.service=telltale-backend"
+      - "traefik.http.routers.telltale.entrypoints=https"
+      - "traefik.http.routers.telltale.rule=Host(`telltale.linuxpad.blog`)"
+      - "traefik.http.routers.telltale.tls=true"
+      - "traefik.http.routers.telltale.middlewares=gzip,authelia@docker"
+      - "traefik.http.routers.telltale.service=telltale"
+      - "traefik.http.services.telltale.loadbalancer.server.port=8053"
 
-      - "traefik.http.services.telltale-backend.loadbalancer.server.scheme=http"
-      - "traefik.http.services.telltale-backend.loadbalancer.server.port=8053"
       - "docktail.service.enable=true"
       - "docktail.service.name=telltale"
       - "docktail.service.port=8053"
       - "docktail.service.service-port=443"
+
+
+networks:
+  traefik:
+    external: true
 
 ## mkdir -p data
 # Put your Telltale configuration in ./telltale.toml
