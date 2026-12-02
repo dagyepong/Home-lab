@@ -1,0 +1,30 @@
+services:
+  kali-linux:
+    image: lscr.io/linuxserver/kali-linux:latest
+    restart: unless-stopped
+    volumes:
+      - /srv/lsio/kali-linux/config:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.kali-linux.rule=Host(`kali.linuxpad.blog`)"
+      - "traefik.http.routers.kali-linux.entrypoints=https"
+      - "traefik.http.routers.kali-linux.tls=true"
+      - "traefik.http.routers.kali-linux.service=kali-linux"
+      - "traefik.http.routers.kali-linux.middlewares=authelia@docker,crowdsec@file"
+      - "traefik.http.services.kali-linux.loadbalancer.server.port=3000"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=kali-linux"
+      - "docktail.service.port=3000"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
