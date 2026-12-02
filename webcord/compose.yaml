@@ -1,0 +1,31 @@
+services:
+  webcord:
+    image: linuxserver/webcord:latest
+    restart: unless-stopped
+    shm_size: "1gb"
+    volumes:
+      - /srv/lsio/webcord/config:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.webcord.rule=Host(`webcord.linuxpad.blog`)"
+      - "traefik.http.routers.webcord.entrypoints=https"
+      - "traefik.http.routers.webcord.tls=true"
+      - "traefik.http.routers.webcord.service=webcord"
+      - "traefik.http.services.webcord.loadbalancer.server.port=3000"
+      - "traefik.http.routers.webcord.middlewares=crowdsec@file"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=webcord"
+      - "docktail.service.port=3000"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
