@@ -1,0 +1,51 @@
+services:
+  healthchecks:
+    image: lscr.io/linuxserver/healthchecks:latest
+    restart: unless-stopped
+    ports:
+      - "2525:2525/tcp"
+    volumes:
+      - /srv/lsio/healthchecks/config:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - SECRET_KEY=${HEALTHCHECKS_SECRET_KEY}
+      - SITE_ROOT=https://healthchecks.linuxpad.blog
+      - SITE_NAME=Healthchecks
+      - SUPERUSER_EMAIL=${HEALTHCHECKS_SUPERUSER_EMAIL}
+      - SUPERUSER_PASSWORD=${HEALTHCHECKS_SUPERUSER_PASSWORD}
+      - ALLOWED_HOSTS=healthchecks.linuxpad.blog
+      - APPRISE_ENABLED=False
+      - CSRF_TRUSTED_ORIGINS=https://healthchecks.linuxpad.blog
+      - DEBUG=False
+      - DEFAULT_FROM_EMAIL=${HEALTHCHECKS_FROM_EMAIL}
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT}
+      - EMAIL_HOST_USER=${EMAIL_HOST_USER}
+      - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+      - EMAIL_USE_TLS=${EMAIL_USE_TLS}
+      - INTEGRATIONS_ALLOW_PRIVATE_IPS=False
+      - PING_EMAIL_DOMAIN=${PING_EMAIL_DOMAIN}
+      - RP_ID=
+      - SITE_LOGO_URL=
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.healthchecks.rule=Host(`healthchecks.linuxpad.blog`)"
+      - "traefik.http.routers.healthchecks.entrypoints=https"
+      - "traefik.http.routers.healthchecks.tls=true"
+      - "traefik.http.routers.healthchecks.service=healthchecks"
+      - "traefik.http.routers.healthchecks.middlewares=crowdsec@file"
+      - "traefik.http.services.healthchecks.loadbalancer.server.port=8000"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=healthchecks"
+      - "docktail.service.port=8000"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
