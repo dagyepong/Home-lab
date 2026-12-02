@@ -1,0 +1,40 @@
+services:
+  copyparty:
+    image: copyparty/ac:latest
+    restart: unless-stopped
+    command:
+      - -a
+      - "admin:${COPYPARTY_PASSWORD:?Set a password}"
+      - -v
+      - /w::A,admin
+      - --hist
+      - /cfg/hists
+      - -e2dsa
+      - -e2ts
+    volumes:
+      - copyparty-files:/w
+      - copyparty-config:/cfg
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.copyparty.rule=Host(`files.linuxpad.blog`)"
+      - "traefik.http.routers.copyparty.entrypoints=https"
+      - "traefik.http.routers.copyparty.tls=true"
+      - "traefik.http.routers.copyparty.service=copyparty"
+      - "traefik.http.routers.copyparty.middlewares=crowdsec@file"
+      - "traefik.http.services.copyparty.loadbalancer.server.port=3923"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=copyparty"
+      - "docktail.service.port=3923"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
+
+volumes:
+  copyparty-files:
+  copyparty-config:
