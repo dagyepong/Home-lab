@@ -50,16 +50,19 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
+
       - "traefik.http.routers.dots-http.entrypoints=http"
       - "traefik.http.routers.dots-http.rule=Host(`dots.linuxpad.blog`)"
       - "traefik.http.routers.dots-http.middlewares=redir-https@file"
       - "traefik.http.routers.dots-http.service=noop@internal"
+
       - "traefik.http.routers.dots-https.entrypoints=https"
       - "traefik.http.routers.dots-https.rule=Host(`dots.linuxpad.blog`)"
       - "traefik.http.routers.dots-https.tls=true"
       - "traefik.http.routers.dots-https.tls.certresolver=le"
-      - "traefik.http.routers.dots-https.middlewares=gzip@file"
+      - "traefik.http.routers.dots-https.middlewares=gzip@file,crowdsec@file"
       - "traefik.http.routers.dots-https.service=dots-backend"
+
       - "traefik.http.services.dots-backend.loadbalancer.server.port=3000"
 
   runner:
