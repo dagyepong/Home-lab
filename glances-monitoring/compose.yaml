@@ -1,6 +1,6 @@
 services:
   glances-monitoring:
-    image: nicolargo/glances:latest-alpine
+    image: nicolargo/glances:latest
     restart: unless-stopped
     pid: host
     environment:
