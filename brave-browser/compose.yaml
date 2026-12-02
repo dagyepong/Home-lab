@@ -1,0 +1,31 @@
+services:
+  brave:
+    image: lscr.io/linuxserver/brave:latest
+    restart: unless-stopped
+    shm_size: "1gb"
+    volumes:
+      - /srv/lsio/brave/config:/config
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.brave.rule=Host(`brave.linuxpad.blog`)"
+      - "traefik.http.routers.brave.entrypoints=https"
+      - "traefik.http.routers.brave.tls=true"
+      - "traefik.http.routers.brave.service=brave"
+      - "traefik.http.routers.brave.middlewares=crowdsec@file"
+      - "traefik.http.services.brave.loadbalancer.server.port=3000"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=brave"
+      - "docktail.service.port=3000"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
