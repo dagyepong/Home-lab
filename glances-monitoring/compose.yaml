@@ -1,0 +1,30 @@
+services:
+  glances-monitoring:
+    image: nicolargo/glances:latest-alpine
+    restart: unless-stopped
+    pid: host
+    environment:
+      - "GLANCES_OPT=-w"
+    networks:
+      - docker-api
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.glances.rule=Host(`glances.linuxpad.blog`)"
+      - "traefik.http.routers.glances.entrypoints=https"
+      - "traefik.http.routers.glances.tls=true"
+      - "traefik.http.routers.glances.service=glances"
+      - "traefik.http.routers.glances.middlewares=crowdsec@file"
+      - "traefik.http.services.glances.loadbalancer.server.port=61208"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=glances"
+      - "docktail.service.port=61208"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
+  docker-api:
+    internal: true
