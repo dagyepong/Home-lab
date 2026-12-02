@@ -43,17 +43,21 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
+
       - "traefik.http.routers.ghost-http.entrypoints=http"
-      - "traefik.http.routers.ghost-http.middlewares=redir-https@file"
       - "traefik.http.routers.ghost-http.rule=Host(`linuxpad.blog`)"
+      - "traefik.http.routers.ghost-http.middlewares=redir-https@file"
       - "traefik.http.routers.ghost-http.service=noop@internal"
+
       - "traefik.http.routers.ghost-https.entrypoints=https"
+      - "traefik.http.routers.ghost-https.rule=Host(`linuxpad.blog`)"
       - "traefik.http.routers.ghost-https.tls=true"
       - "traefik.http.routers.ghost-https.tls.certresolver=le"
-      - "traefik.http.routers.ghost-https.rule=Host(`linuxpad.blog`)"
-      - "traefik.http.routers.ghost-https.middlewares=gzip@file,authelia@docker"
+      - "traefik.http.routers.ghost-https.middlewares=crowdsec@file"
       - "traefik.http.routers.ghost-https.service=ghost-backend"
+
       - "traefik.http.services.ghost-backend.loadbalancer.server.port=2368"
+
 
   database:
     image: mysql:8.4-oracle@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
