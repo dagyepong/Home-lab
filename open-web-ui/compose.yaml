@@ -1,0 +1,35 @@
+services:
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: openwebui
+    restart: always
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data/openwebui:/app/backend/data
+    networks:
+      - traefik
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.openwebui.rule=Host(`ai.linuxpad.blog`)"
+      - "traefik.http.routers.openwebui.entrypoints=https"
+      - "traefik.http.routers.openwebui.tls=true"
+      - "traefik.http.routers.openwebui.service=openwebui"
+      - "traefik.http.routers.openwebui.middlewares=crowdsec@file"
+      - "traefik.http.services.openwebui.loadbalancer.server.port=8080"
+
+      - "docktail.service.enable=true"
+      - "docktail.service.name=openwebui"
+      - "docktail.service.port=8080"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
