@@ -1,0 +1,38 @@
+services:
+  guacd:
+    image: guacamole/guacd:latest
+    container_name: guacd
+    restart: always
+    networks:
+      - traefik
+
+  guacamole:
+    image: guacamole/guacamole:latest
+    container_name: guacamole
+    restart: always
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      GUACD_HOSTNAME: guacd
+    depends_on:
+      - guacd
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.guacamole.rule=Host(`remote.linuxpad.blog`)"
+      - "traefik.http.routers.guacamole.entrypoints=https"
+      - "traefik.http.routers.guacamole.tls=true"
+      - "traefik.http.routers.guacamole.service=guacamole"
+      - "traefik.http.routers.guacamole.middlewares=crowdsec@file"
+      - "traefik.http.services.guacamole.loadbalancer.server.port=8080"
+      - "docktail.service.enable=true"
+      - "docktail.service.name=guacamole"
+      - "docktail.service.port=8080"
+      - "docktail.service.service-port=443"
+
+networks:
+  traefik:
+    external: true
