@@ -1,23 +1,49 @@
 services:
-  guacd:
-    image: guacamole/guacd:latest
-    container_name: guacd
-    restart: always
+  db:
+    image: postgres:15-alpine
+    container_name: guacamole-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: guacamole_db
+      POSTGRES_USER: guacamole_user
+      POSTGRES_PASSWORD: ${GUAC_DB_PASSWORD:?Set GUAC_DB_PASSWORD in .env}
+    volumes:
+      - guac_db_data:/var/lib/postgresql/data
+      - ./initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
     networks:
-      - traefik
+      - guac-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  guacd:
+    image: guacamole/guacd:1.6.0
+    container_name: guacd
+    restart: unless-stopped
+    networks:
+      - guac-internal
 
   guacamole:
-    image: guacamole/guacamole:latest
+    image: guacamole/guacamole:1.6.0
     container_name: guacamole
-    restart: always
-    env_file:
-      - .env
-    environment:
-      TZ: Asia/Shanghai
-      GUACD_HOSTNAME: guacd
+    restart: unless-stopped
     depends_on:
-      - guacd
+      db:
+        condition: service_healthy
+      guacd:
+        condition: service_started
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_ENABLED: "true"
+      POSTGRESQL_HOSTNAME: db
+      POSTGRESQL_DATABASE: guacamole_db
+      POSTGRESQL_USERNAME: guacamole_user
+      POSTGRESQL_PASSWORD: ${GUAC_DB_PASSWORD:?Set GUAC_DB_PASSWORD in .env}
     networks:
+      - guac-internal
       - traefik
     labels:
       - "traefik.enable=true"
@@ -28,11 +54,12 @@ services:
       - "traefik.http.routers.guacamole.service=guacamole"
       - "traefik.http.routers.guacamole.middlewares=crowdsec@file"
       - "traefik.http.services.guacamole.loadbalancer.server.port=8080"
-      - "docktail.service.enable=true"
-      - "docktail.service.name=guacamole"
-      - "docktail.service.port=8080"
-      - "docktail.service.service-port=443"
+
+volumes:
+  guac_db_data:
 
 networks:
+  guac-internal:
+    internal: true
   traefik:
     external: true
