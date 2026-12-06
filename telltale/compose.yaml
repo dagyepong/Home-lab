@@ -44,7 +44,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
 
-      - "traefik.http.routers.dns.rule=Host(`dns.example.com`)"
+      - "traefik.http.routers.dns.rule=Host(`dns.linuxpad.blog`)"
       - "traefik.http.routers.dns.entrypoints=https"
       - "traefik.http.routers.dns.tls=true"
       - "traefik.http.routers.dns.tls.certresolver=le"
