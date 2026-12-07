@@ -15,20 +15,17 @@ services:
     volumes:
       - ${DOCKER_VOLUME_STORAGE:-/mnt/docker-volumes}/gitea/data:/data
     networks:
-      - proxy
+      - traefik
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.gitea.entrypoints=http"
+      - "traefik.docker.network=traefik"
+
       - "traefik.http.routers.gitea.rule=Host(`gitea.linuxpad.blog`)"
-      - "traefik.http.middlewares.gitea-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.routers.gitea.middlewares=gitea-https-redirect"
-      - "traefik.http.routers.gitea-secure.entrypoints=https"
-      - "traefik.http.routers.gitea-secure.rule=Host(`gitea.linuxpad.blog`)"
-      - "traefik.http.routers.gitea-secure.tls=true"
-      - "traefik.http.routers.gitea-secure.service=gitea"
+      - "traefik.http.routers.gitea.entrypoints=https"
+      - "traefik.http.routers.gitea.tls=true"
+      - "traefik.http.routers.gitea.tls.certresolver=le"
+      - "traefik.http.routers.gitea.middlewares=crowdsec@file,authelia@docker"
       - "traefik.http.services.gitea.loadbalancer.server.port=3050"
-      - "traefik.docker.network=proxy"
-      - "traefik.http.routers.gitea-secure.middlewares=authelia@docker"
 networks:
-  proxy:
+  traefik:
     external: true
