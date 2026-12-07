@@ -1,4 +1,4 @@
-version: "3"
+
 
 services:
   gluetun:
@@ -36,56 +36,48 @@ services:
       - "traefik.docker.network=traefik"
 
       # --- QB_TORRENT LABELS (Port 8085) ---
-      - "traefik.http.routers.qbit-http.entrypoints=http"
-      - "traefik.http.routers.qbit-http.middlewares=redir-https@file"
-      - "traefik.http.routers.qbit-http.rule=Host(`qbit.linuxpad.blog`)"
-      - "traefik.http.routers.qbit-http.service=noop@internal"
-      - "traefik.http.routers.qbit-https.entrypoints=https"
-      - "traefik.http.routers.qbit-https.tls=true"
-      - "traefik.http.routers.qbit-https.tls.certresolver=le"
-      - "traefik.http.routers.qbit-https.rule=Host(`qbit.linuxpad.blog`)"
-      - "traefik.http.routers.qbit-https.middlewares=gzip@file,authelia@docker"
-      - "traefik.http.routers.qbit-https.service=qbit-backend"
-      - "traefik.http.services.qbit-backend.loadbalancer.server.port=8085"
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.qbit.rule=Host(`qbit.linuxpad.blog`)"
+      - "traefik.http.routers.qbit.entrypoints=https"
+      - "traefik.http.routers.qbit.tls=true"
+      - "traefik.http.routers.qbit.tls.certresolver=le"
+      - "traefik.http.routers.qbit.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.qbit.loadbalancer.server.port=8085"
 
       # --- JACKETT LABELS (Port 9117) ---
-      - "traefik.http.routers.jackett-http.entrypoints=http"
-      - "traefik.http.routers.jackett-http.middlewares=redir-https@file"
-      - "traefik.http.routers.jackett-http.rule=Host(`jackett.linuxpad.blog`)"
-      - "traefik.http.routers.jackett-http.service=noop@internal"
-      - "traefik.http.routers.jackett-https.entrypoints=https"
-      - "traefik.http.routers.jackett-https.tls=true"
-      - "traefik.http.routers.jackett-https.tls.certresolver=le"
-      - "traefik.http.routers.jackett-https.rule=Host(`jackett.linuxpad.blog`)"
-      - "traefik.http.routers.jackett-https.middlewares=gzip@file,authelia@docker"
-      - "traefik.http.routers.jackett-https.service=jackett-backend"
-      - "traefik.http.services.jackett-backend.loadbalancer.server.port=9117"
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.jackett.rule=Host(`jackett.linuxpad.blog`)"
+      - "traefik.http.routers.jackett.entrypoints=https"
+      - "traefik.http.routers.jackett.tls=true"
+      - "traefik.http.routers.jackett.tls.certresolver=le"
+      - "traefik.http.routers.jackett.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.jackett.loadbalancer.server.port=9117"
 
       # --- SONARR LABELS (Port 8989) ---
-      - "traefik.http.routers.sonarr-http.entrypoints=http"
-      - "traefik.http.routers.sonarr-http.middlewares=redir-https@file"
-      - "traefik.http.routers.sonarr-http.rule=Host(`sonarr.linuxpad.blog`)"
-      - "traefik.http.routers.sonarr-http.service=noop@internal"
-      - "traefik.http.routers.sonarr-https.entrypoints=https"
-      - "traefik.http.routers.sonarr-https.tls=true"
-      - "traefik.http.routers.sonarr-https.tls.certresolver=le"
-      - "traefik.http.routers.sonarr-https.rule=Host(`sonarr.linuxpad.blog`)"
-      - "traefik.http.routers.sonarr-https.middlewares=gzip@file,authelia@docker"
-      - "traefik.http.routers.sonarr-https.service=sonarr-backend"
-      - "traefik.http.services.sonarr-backend.loadbalancer.server.port=8989"
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.linuxpad.blog`)"
+      - "traefik.http.routers.sonarr.entrypoints=https"
+      - "traefik.http.routers.sonarr.tls=true"
+      - "traefik.http.routers.sonarr.tls.certresolver=le"
+      - "traefik.http.routers.sonarr.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
 
       # --- PROWLARR LABELS (Port 9696) ---
-      - "traefik.http.routers.prowlarr-http.entrypoints=http"
-      - "traefik.http.routers.prowlarr-http.middlewares=redir-https@file"
-      - "traefik.http.routers.prowlarr-http.rule=Host(`prowlarr.linuxpad.blog`)"
-      - "traefik.http.routers.prowlarr-http.service=noop@internal"
-      - "traefik.http.routers.prowlarr-https.entrypoints=https"
-      - "traefik.http.routers.prowlarr-https.tls=true"
-      - "traefik.http.routers.prowlarr-https.tls.certresolver=le"
-      - "traefik.http.routers.prowlarr-https.rule=Host(`prowlarr.linuxpad.blog`)"
-      - "traefik.http.routers.prowlarr-https.middlewares=gzip@file,authelia@docker"
-      - "traefik.http.routers.prowlarr-https.service=prowlarr-backend"
-      - "traefik.http.services.prowlarr-backend.loadbalancer.server.port=9696"
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.linuxpad.blog`)"
+      - "traefik.http.routers.prowlarr.entrypoints=https"
+      - "traefik.http.routers.prowlarr.tls=true"
+      - "traefik.http.routers.prowlarr.tls.certresolver=le"
+      - "traefik.http.routers.prowlarr.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
 
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent
