@@ -11,18 +11,13 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.beszel-http.entrypoints=http"
-      - "traefik.http.routers.beszel-http.middlewares=redir-https"
-      - "traefik.http.routers.beszel-http.rule=Host(`beszel.linuxpad.blog`)"
-      - "traefik.http.routers.beszel-http.service=noop@internal"
-      - "traefik.http.routers.beszel-https.entrypoints=https"
-      - "traefik.http.routers.beszel-https.tls=true"
-      - "traefik.http.routers.beszel-https.middlewares=gzip"
-      - "traefik.http.routers.beszel-https.rule=Host(`beszel.linuxpad.blog`)"
-      - "traefik.http.services.beszel-backend.loadbalancer.server.scheme=http"
-      - "traefik.http.services.beszel-backend.loadbalancer.server.port=8090"
-      - "traefik.http.routers.beszel-https.middlewares=authelia@docker"
 
+      - "traefik.http.routers.beszel.rule=Host(`beszel.example.com`)"
+      - "traefik.http.routers.beszel.entrypoints=https"
+      - "traefik.http.routers.beszel.tls=true"
+      - "traefik.http.routers.beszel.tls.certresolver=le"
+      - "traefik.http.routers.beszel.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.beszel.loadbalancer.server.port=8090"
 
 
 networks:
