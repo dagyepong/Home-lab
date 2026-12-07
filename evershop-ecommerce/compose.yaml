@@ -17,18 +17,13 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.evershop-http.entrypoints=http"
-      - "traefik.http.routers.evershop-http.middlewares=redir-https"
-      - "traefik.http.routers.evershop-http.rule=Host(`evershop.linuxpad.blog`)"
-      - "traefik.http.routers.evershop-http.service=noop@internal"
-      - "traefik.http.routers.evershop-https.entrypoints=https"
-      - "traefik.http.routers.evershop-https.tls=true"
-      - "traefik.http.routers.evershop-https.middlewares=gzip"
-      - "traefik.http.routers.evershop-https.rule=Host(`evershop.linuxpad.blog`)"
-      - "traefik.http.services.evershop-backend.loadbalancer.server.scheme=http"
-      - "traefik.http.services.evershop-backend.loadbalancer.server.port=3000"
-      - "traefik.http.routers.evershop-https.middlewares=authelia@docker"
 
+      - "traefik.http.routers.shop.rule=Host(`shop.linuxpad.blog`)"
+      - "traefik.http.routers.shop.entrypoints=https"
+      - "traefik.http.routers.shop.tls=true"
+      - "traefik.http.routers.shop.tls.certresolver=le"
+      - "traefik.http.routers.shop.middlewares=crowdsec@file"
+      - "traefik.http.services.shop.loadbalancer.server.port=3000"
   database:
     image: postgres:18-alpine
     container_name: evershop-db
