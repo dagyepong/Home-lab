@@ -10,6 +10,8 @@ services:
       - DOZZLE_TAILSIZE=300
       - DOZZLE_FILTER="status=running"
       # DOZZLE_FILTER: "label=log_me" # limits logs displayed to containers with this label
+      - DOCKER_HOST=tcp://socket-proxy:2375
+
 
     volumes:
       - ./dozzle-data:/data
