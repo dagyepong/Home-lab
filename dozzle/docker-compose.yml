@@ -12,28 +12,26 @@ services:
       # DOZZLE_FILTER: "label=log_me" # limits logs displayed to containers with this label
 
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./dozzle-data:/data
     networks:
+      - docker-api
       - traefik
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.dozzle-http.entrypoints=http"
-      - "traefik.http.routers.dozzle-http.middlewares=redir-https"
-      - "traefik.http.routers.dozzle-http.rule=Host(`dozzle.linuxpad.blog`)"
-      - "traefik.http.routers.dozzle-http.service=noop@internal"
-      - "traefik.http.routers.dozzle-https.entrypoints=https"
-      - "traefik.http.routers.dozzle-https.tls=true"
-      - "traefik.http.routers.dozzle-https.middlewares=gzip"
-      - "traefik.http.routers.dozzle-https.rule=Host(`dozzle.linuxpad.blog`)"
-      - "traefik.http.services.dozzle-backend.loadbalancer.server.scheme=http"
-      - "traefik.http.services.dozzle-backend.loadbalancer.server.port=8080"
-      - "traefik.http.routers.dozzle-https.middlewares=authelia@docker"
 
+      - "traefik.http.routers.dozzle.rule=Host(`dozzle.linuxpad.blog`)"
+      - "traefik.http.routers.dozzle.entrypoints=https"
+      - "traefik.http.routers.dozzle.tls=true"
+      - "traefik.http.routers.dozzle.tls.certresolver=le"
+      - "traefik.http.routers.dozzle.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.dozzle.loadbalancer.server.port=8080"
 
 networks:
   traefik:
     name: traefik
     external: true #do not expose external for security risk
+  docker-api:
+    name: docker-api
+    internal: true #do not expose external for security risk
  
