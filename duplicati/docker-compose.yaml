@@ -9,6 +9,12 @@ services:
       FILE__SETTINGS_ENCRYPTION_KEY: /run/secrets/settings_encryption_key
       FILE__DUPLICATI__WEBSERVICE_PASSWORD: /run/secrets/webservice_password
       DOCKER_HOST: tcp://socket-proxy:2375
+      POSTGRES_CONTAINER: ${POSTGRES_CONTAINER}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MARIADB_CONTAINER: ${MARIADB_CONTAINER}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
 
     volumes:
       - /home/nana/duplicati/config:/config
@@ -18,7 +24,7 @@ services:
       - /mnt/backup-drive/duplicati:/backups
       # Needed by hooks that call `docker exec`; grants powerful control
       # over the host. Remove it if you use a separate dump service instead.
-      - /var/run/docker.sock:/var/run/docker.sock
+
     networks:
       - traefik
     restart: unless-stopped
