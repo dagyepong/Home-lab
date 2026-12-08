@@ -18,3 +18,31 @@ The “connect to console” link is optional. It’s for registering this Dupli
 duplicati.com
 
 You posted the old password and encryption key earlier, so consider the password compromised and keep the replacement private. Don’t rotate the encryption key casually: back up /config first and make sure you understand how your existing encrypted settings depend on it.
+
+Backsup directory permission error fix:
+
+That’s the neighboring hidden directory, so grant the same read-only ACL if you want it backed up:
+
+```bash
+sudo setfacl -R -m u:1000:rX /home/nana/docker/traefik/app/.flare-search-backups
+sudo find /home/nana/docker/traefik/app/.flare-search-backups -type d \
+  -exec setfacl -m d:u:1000:rX {} +
+```
+Also exclude ghost blog MySQL directory from live backups. Incase this error happens:
+
+```bash
+Access to the path '/source/ghost/backup/ghost/mysql/#innodb_redo' is denied.
+
+```
+Fix:
+In the backup job, exclude the whole MySQL data directory at `/source/ghost/backup/ghost/mysql` rather than excluding only `#innodb_redo`. Back up Ghost’s database using a proper logical dump, then include the dump file from /dumps. The current Duplicati pre-backup script can’t make that dump yet because its container lacks the Docker CLI, so leave the database directory excluded until you’ve set up a separate dump method and verified a dump completes.
+
+
+Scripts Directory:
+
+Make them executable:
+
+```bash
+chmod 755 /home/nana/duplicati/scripts/pre-backup.sh \
+          /home/nana/duplicati/scripts/post-backup.sh
+```

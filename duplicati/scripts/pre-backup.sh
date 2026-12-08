@@ -5,32 +5,42 @@ DUMP_DIR="/dumps"
 mkdir -p "$DUMP_DIR"
 chmod 700 "$DUMP_DIR"
 
-# Set these to your actual Compose container/service names.
-: "${POSTGRES_CONTAINER:?POSTGRES_CONTAINER is not set}"
-: "${POSTGRES_USER:?POSTGRES_USER is not set}"
-: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}"
-: "${MARIADB_CONTAINER:?MARIADB_CONTAINER is not set}"
-: "${MARIADB_USER:?MARIADB_USER is not set}"
-: "${MARIADB_PASSWORD:?MARIADB_PASSWORD is not set}"
-
-command -v docker >/dev/null || {
-    echo "docker CLI is missing from the Duplicati container." >&2
+command -v docker >/dev/null 2>&1 || {
+    echo "Docker CLI is missing from the Duplicati container." >&2
     exit 1
 }
 
-# Avoid leaving old dumps that might be mistaken for fresh ones.
-rm -f "$DUMP_DIR/postgres_all.sql" "$DUMP_DIR/mariadb_all.sql"
+created=0
 
-# PostgreSQL: dump all databases, roles, and other cluster-wide objects.
-docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" "$POSTGRES_CONTAINER" \
-    pg_dumpall --username="$POSTGRES_USER" \
-    > "$DUMP_DIR/postgres_all.sql"
+# Configure these variables in Compose/.env only when you have PostgreSQL.
+if [[ -n "${POSTGRES_CONTAINER:-}" ]]; then
+    : "${POSTGRES_USER:?Set POSTGRES_USER when POSTGRES_CONTAINER is set}"
+    : "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD when POSTGRES_CONTAINER is set}"
 
-# MariaDB: dump all databases. The client must be available in that container.
-docker exec "$MARIADB_CONTAINER" sh -c \
-    'exec mariadb-dump --all-databases --single-transaction --user="$1" --password="$2"' \
-    sh "$MARIADB_USER" "$MARIADB_PASSWORD" \
-    > "$DUMP_DIR/mariadb_all.sql"
+    rm -f "$DUMP_DIR/postgres_all.sql"
+    docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" "$POSTGRES_CONTAINER" \
+        pg_dumpall --username="$POSTGRES_USER" \
+        > "$DUMP_DIR/postgres_all.sql"
+    chmod 600 "$DUMP_DIR/postgres_all.sql"
+    echo "Created PostgreSQL dump."
+    created=1
+fi
 
-chmod 600 "$DUMP_DIR/postgres_all.sql" "$DUMP_DIR/mariadb_all.sql"
-echo "Database dumps created in $DUMP_DIR"
+# Configure these variables in Compose/.env only when you have MariaDB.
+if [[ -n "${MARIADB_CONTAINER:-}" ]]; then
+    : "${MARIADB_USER:?Set MARIADB_USER when MARIADB_CONTAINER is set}"
+    : "${MARIADB_PASSWORD:?Set MARIADB_PASSWORD when MARIADB_CONTAINER is set}"
+
+    rm -f "$DUMP_DIR/mariadb_all.sql"
+    docker exec "$MARIADB_CONTAINER" sh -c \
+        'export MYSQL_PWD="$1"; exec mariadb-dump --all-databases --single-transaction --user="$2"' \
+        sh "$MARIADB_PASSWORD" "$MARIADB_USER" \
+        > "$DUMP_DIR/mariadb_all.sql"
+    chmod 600 "$DUMP_DIR/mariadb_all.sql"
+    echo "Created MariaDB dump."
+    created=1
+fi
+
+if [[ "$created" -eq 0 ]]; then
+    echo "No database containers configured; no database dumps created."
+fi
