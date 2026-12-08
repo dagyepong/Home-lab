@@ -6,13 +6,13 @@ mkdir -p "$DUMP_DIR"
 chmod 700 "$DUMP_DIR"
 
 # Set these to your actual Compose container/service names.
-: "${POSTGRES_CONTAINER:?Set POSTGRES_CONTAINER}"
-: "${POSTGRES_USER:?Set POSTGRES_USER}"
-: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+: "${POSTGRES_CONTAINER:pg-backup-target-74a2}"
+: "${POSTGRES_USER:pg_dump_reader_91c4}"
+: "${POSTGRES_PASSWORD:8f4c9a2e7b1d6f3a0c5e8b2d4f7a9c1e}"
 
-: "${MARIADB_CONTAINER:?Set MARIADB_CONTAINER}"
-: "${MARIADB_USER:?Set MARIADB_USER}"
-: "${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}"
+: "${MARIADB_CONTAINER:mdb-backup-target-38f9}"
+: "${MARIADB_USER:mdb_dump_reader_62e8}"
+: "${MARIADB_PASSWORD:3e7b1d9f4a2c6e8b0d5f7a3c9e1b4d6f}"
 
 command -v docker >/dev/null || {
     echo "docker CLI is missing from the Duplicati container." >&2
