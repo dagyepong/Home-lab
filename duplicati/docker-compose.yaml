@@ -1,26 +1,49 @@
-
 services:
   duplicati:
     image: lscr.io/linuxserver/duplicati:latest
     container_name: duplicati
     environment:
-      - PUID=0
-      - PGID=0
-      - TZ=Etc/UTC
-      - CLI_ARGS= #optional
-      - DUPLICATI__WEBSERVICE_PASSWORD=akwasi123
-      - SETTINGS_ENCRYPTION_KEY=Afiaanimah*123
+      PUID: ${PUID:?set PUID in .env}
+      PGID: ${PGID:?set PGID in .env}
+      TZ: ${TZ:-Etc/UTC}
+      FILE__SETTINGS_ENCRYPTION_KEY: /run/secrets/settings_encryption_key
+      FILE__DUPLICATI__WEBSERVICE_PASSWORD: /run/secrets/webservice_password
+      DOCKER_HOST: tcp://socket-proxy:2375
+
     volumes:
       - /home/nana/duplicati/config:/config
-      - /home/nana/duplicati/backups:/backups
-      - /home/nana/duplicati/:/source
-    ports:
-      - 8200:8200
+      - /home/nana/docker:/source:ro
+      - /home/nana/duplicati/dumps:/dumps
+      - /home/nana/duplicati/scripts:/scripts:ro
+      - /mnt/backup-drive/duplicati:/backups
+      # Needed by hooks that call `docker exec`; grants powerful control
+      # over the host. Remove it if you use a separate dump service instead.
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - traefik
     restart: unless-stopped
-
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.duplicati.rule=Host(`duplicati.linuxpad.blog`)"
+      - "traefik.http.routers.duplicati.entrypoints=https"
+      - "traefik.http.routers.duplicati.tls=true"
+      - "traefik.http.routers.duplicati.tls.certresolver=le"
+      - "traefik.http.routers.duplicati.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.duplicati.loadbalancer.server.port=8200"
+    secrets:
+      - settings_encryption_key
+      - webservice_password
 
 networks:
   traefik:
     external: true
+  docker-api:
+    name: docker-api
+    internal: true #
+
+secrets:
+  settings_encryption_key:
+    file: ./secrets/settings_encryption_key
+  webservice_password:
+    file: ./secrets/webservice_password
