@@ -17,7 +17,7 @@ services:
       - "traefik.http.routers.glances.entrypoints=https"
       - "traefik.http.routers.glances.tls=true"
       - "traefik.http.routers.glances.service=glances"
-      - "traefik.http.routers.glances.middlewares=crowdsec@file"
+      - "traefik.http.routers.glances.middlewares=crowdsec@file,authelia@docker"
       - "traefik.http.services.glances.loadbalancer.server.port=61208"
 
       - "docktail.service.enable=true"
