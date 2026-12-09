@@ -32,16 +32,23 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
+
       - "traefik.http.routers.unifi.rule=Host(`unifi.linuxpad.blog`)"
       - "traefik.http.routers.unifi.entrypoints=https"
       - "traefik.http.routers.unifi.tls=true"
-      - "traefik.http.routers.unifi.service=unifi"
-      - "traefik.http.routers.unifi.middlewares=crowdsec@file"
+      - "traefik.http.routers.unifi.tls.certresolver=le"
+      - "traefik.http.routers.unifi.middlewares=crowdsec@file,authelia@docker"
       - "traefik.http.services.unifi.loadbalancer.server.port=8443"
-      - "traefik.http.services.unifi.loadbalancer.server.scheme=https"
-      - "traefik.http.services.unifi.loadbalancer.serversTransport=unifi-insecure"
-      - "traefik.http.serversTransports.unifi-insecure.insecureSkipVerify=true"
-
 networks:
   traefik:
     external: true
+
+
+
+
+
+
+
+
+
+
