@@ -1,3 +1,13 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# GENERATED FILE — DO NOT EDIT.
+#
+# Produced from docker-compose.yml by scripts/generate-ghcr-compose.mjs.
+# Edit that file and run `npm run compose:generate`; CI fails if this one is
+# out of date.
+#
+# Pre-built image deployment — no source code or build toolchain required.
+# For development or building from source, use docker-compose.yml instead.
+# ─────────────────────────────────────────────────────────────────────────────
 # Every service's logs rotate (outside review O4): json-file logs otherwise
 # grow until the disk fills.
 x-logging: &default-logging
@@ -8,21 +18,13 @@ x-logging: &default-logging
 
 services:
   nginx:
-    build:
-      context: .
-      dockerfile: nginx/Dockerfile
-      args:
-        HTTPS_PROXY: ${HTTPS_PROXY:-}
-        https_proxy: ${HTTPS_PROXY:-}
-    ports:
-      # Only publish HTTP (avoiding 443 and 8080 conflicts with Traefik);
-      # Traefik routes HTTPS traffic internally over the traefik network to port 80.
-      - "${BIND_ADDRESS:+${BIND_ADDRESS}:}${HTTP_PORT:-80}:80"
+    image: ghcr.io/2gt-media-group-llc/mikrotik-manager-nginx:${MTM_TAG:-latest}
     environment:
-      # Kept for HTTP->HTTPS redirect compatibility when TLS_MODE is not proxy.
+      # The redirect from HTTP keeps a non-default HTTPS port (outside review O5).
       HTTPS_PORT: ${HTTPS_PORT:-443}
-      # Behind Traefik terminating TLS: default to proxy mode over port 80, and
-      # pass TRUSTED_PROXIES if needed for X-Forwarded-For / X-Forwarded-Proto.
+      # Behind your own reverse proxy that terminates TLS (#256): TLS_MODE=proxy
+      # serves the app over plain HTTP on HTTP_PORT, and TRUSTED_PROXIES names the
+      # proxy (address or CIDR) whose X-Forwarded-For / -Proto are believed.
       TLS_MODE: ${TLS_MODE:-proxy}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # Optional HTTP-01 Let's Encrypt support; requires public DNS and port 80.
@@ -74,12 +76,7 @@ services:
       - "docktail.service.service-port=443"
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        HTTPS_PROXY: ${HTTPS_PROXY:-}
-        https_proxy: ${HTTPS_PROXY:-}
+    image: ghcr.io/2gt-media-group-llc/mikrotik-manager-backend:${MTM_TAG:-latest}
     environment: &backend-environment
       NODE_ENV: production
       TZ: ${TZ:-UTC}
@@ -167,12 +164,7 @@ services:
   # The backend keeps the schedule, the API and every other timer; set
   # POLLER_ROLE=api on it to leave all polling to these. See docs/scaling.md.
   poller:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        HTTPS_PROXY: ${HTTPS_PROXY:-}
-        https_proxy: ${HTTPS_PROXY:-}
+    image: ghcr.io/2gt-media-group-llc/mikrotik-manager-backend:${MTM_TAG:-latest}
     profiles: ["workers"]
     environment:
       <<: *backend-environment

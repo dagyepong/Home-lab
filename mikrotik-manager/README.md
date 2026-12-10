@@ -51,7 +51,7 @@ docker compose config --quiet && echo "Compose configuration is valid."
 Run this from your MikroTik Manager project directory to build/start the stack and verify that every service reaches a healthy state:
 
 ```bash
-docker compose up -d --build && docker compose ps
+docker compose up -d  && docker compose ps
 ```
 
 Watch Startup & Health Status
