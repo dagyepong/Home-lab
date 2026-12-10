@@ -68,3 +68,7 @@ docker compose logs --tail=50 postgres redis influxdb backend nginx
 Expected healthy services: postgres, redis, influxdb, backend, and nginx should all show Up and (healthy) (the optional poller service only runs if you pass --profile workers).
 
 First sign-in: Once healthy, access [https://mikrotik.linuxpad.blog](https://mikrotik.linuxpad.blog) through Traefik and sign in with the default `admin / admin` credentials, then change the password immediately.
+
+Add my mikrotik switch: 192.168.1.126
+## admin
+## akwasi123
