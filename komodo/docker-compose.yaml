@@ -51,8 +51,6 @@ services:
       - .env
     environment:
       DOCKER_HOST: tcp://socket-proxy:2375
-    depends_on:
-      - socket-proxy
     labels:
       komodo.skip: ""
     volumes:
