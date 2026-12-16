@@ -78,6 +78,9 @@ pages:
                   - title: Cloudflare
                     url: https://dash.cloudflare.com
                     icon: di:cloudflare.svg
+                  - title: Mikrotik Manager
+                    url: https://mikrotik.linuxpad.blog
+                    icon: di:router.svg
                   - title: Open-Wrt One Router
                     url: https://192.168.1.1
                     icon: di:router.svg
