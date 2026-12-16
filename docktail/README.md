@@ -1,9 +1,10 @@
+```bash
 mkdir logs
 mkdir dynamic {crowdsec.yaml,corvus-transport.yml}
 mkdir config
 mkdir crowdsec {acquis.yaml}
 mkdir ssl {acme.json}
-
+```
 
 Note: To use `corvus-reverse-proxy` with traefik, add this to the dynamic folder as shown above:
 
