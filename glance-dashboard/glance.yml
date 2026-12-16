@@ -37,6 +37,9 @@ pages:
                   - title: Forgejo
                     url: https://git.linuxpad.blog
                     icon: di:forgejo.svg
+                  - title: Proxmox Cluster
+                    url: https://192.168.1.177:8006/
+                    icon: di:proxmox.svg
                   - title: ArgoCD
                     url: https://argocd.linuxpad.blog
                     icon: di:argo-cd.svg
@@ -51,6 +54,12 @@ pages:
                   - title: SSO
                     url: https://auth.linuxpad.blog
                     icon: di:kanidm.svg
+                  - title: Traefik Manager
+                    url: https://traefik-manager.tail9f20b.ts.net/
+                    icon: di:traefik.svg
+                  - title: Telltale DNS
+                    url: http://192.168.1.187:8053/
+                    icon: di:pihole.svg
                   - title: OpenBao
                     url: https://openbao.linuxpad.blog
                     icon: di:openbao.svg
