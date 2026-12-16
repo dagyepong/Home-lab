@@ -1,7 +1,30 @@
-crowdsec:
+mkdir logs
+mkdir dynamic {crowdsec.yaml,corvus-transport.yml}
+mkdir config
+mkdir crowdsec {acquis.yaml}
+mkdir ssl {acme.json}
 
 
-Create ./config/crowdsec.yaml for the middleware:
+Note: To use `corvus-reverse-proxy` with traefik, add this to the dynamic folder as shown above:
+
+###**corvus-transport.yml:**
+
+```yaml
+http:
+  serversTransports:
+    corvus-insecure:
+      insecureSkipVerify: true
+```
+
+
+
+
+
+
+###**crowdsec:**
+
+
+Create ./dynamic/crowdsec.yaml for the middleware:
 
 ```yaml
 http:
@@ -18,7 +41,7 @@ http:
 ```
 
 
-Create ./crowdsec/acquis.yaml to tell CrowdSec which log to parse:
+###**Create ./crowdsec/acquis.yaml to tell CrowdSec which log to parse:**
 
 ```yaml
 filenames:
@@ -27,7 +50,7 @@ labels:
   type: traefik
 ```
 
-Generate the key after CrowdSec starts:
+###**Generate the key after CrowdSec starts:**
 
 ```bash
 docker compose up -d crowdsec
@@ -49,7 +72,7 @@ For future setups, keep Traefik’s watched directory limited to Traefik dynamic
 
 ```bash
 docktail/
-├── config/                 # Traefik dynamic YAML only
+├── dynamic/                 # Traefik dynamic YAML only
 │   └── crowdsec.yaml
 ├── crowdsec/
 │   └── acquis.d/
