@@ -20,6 +20,9 @@ pages:
                   - title: Bitwarden
                     url: https://vault.linuxpad.blog
                     icon: di:bitwarden.svg
+                  - title: Jellyfin
+                    url: http://192.168.1.226:8096/
+                    icon: di:jellyfin.svg
                   - title: Chat
                     url: https://chat.linuxpad.blog
                     icon: di:matrix.svg
@@ -46,6 +49,9 @@ pages:
                   - title: ArgoCD
                     url: https://argocd.linuxpad.blog
                     icon: di:argo-cd.svg
+                  - title: Blog
+                    url: https://linuxpad.blog/admin
+                    icon: di:ghost.svg
                   - title: Dockhand
                     url: https://dockhand.tail9f20b.ts.net/
                     icon: di:docker.svg
