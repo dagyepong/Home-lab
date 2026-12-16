@@ -59,7 +59,7 @@ pages:
                     icon: di:traefik.svg
                   - title: Telltale DNS
                     url: http://192.168.1.187:8053/
-                    icon: di:pihole.svg
+                    icon: di:pi-hole.svg
                   - title: OpenBao
                     url: https://openbao.linuxpad.blog
                     icon: di:openbao.svg
