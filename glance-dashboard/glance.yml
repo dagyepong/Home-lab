@@ -50,7 +50,7 @@ pages:
                     url: https://argocd.linuxpad.blog
                     icon: di:argo-cd.svg
                   - title: Blog
-                    url: https://linuxpad.blog/admin
+                    url: https://linuxpad.blog/ghost
                     icon: di:ghost.svg
                   - title: Dockhand
                     url: https://dockhand.tail9f20b.ts.net/
