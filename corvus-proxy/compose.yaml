@@ -13,15 +13,16 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-
       - "traefik.http.routers.corvus.rule=Host(`corvus.linuxpad.blog`)"
       - "traefik.http.routers.corvus.entrypoints=https"
       - "traefik.http.routers.corvus.tls=true"
       - "traefik.http.routers.corvus.tls.certresolver=le"
       - "traefik.http.routers.corvus.middlewares=crowdsec@file,authelia@docker"
       - "traefik.http.services.corvus.loadbalancer.server.port=9443"
+      - "traefik.http.services.corvus.loadbalancer.server.scheme=https"
+      - "traefik.http.services.corvus.loadbalancer.serversTransport=corvus-insecure@file"
 
 networks:
   traefik:
     name: traefik
-    external: true #do not expose external for security risk
+    external: true
