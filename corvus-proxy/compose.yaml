@@ -1,0 +1,27 @@
+services:
+  corvus:
+    image: ghcr.io/corvus-gateway/gateway:latest
+    restart: unless-stopped
+    ports:
+      - "83:80"     # your sites
+      - "441:443"
+      - "9443:9443" # admin console
+    volumes:
+      - ./data:/data
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.corvus.rule=Host(`corvus.linuxpad.blog`)"
+      - "traefik.http.routers.corvus.entrypoints=https"
+      - "traefik.http.routers.corvus.tls=true"
+      - "traefik.http.routers.corvus.tls.certresolver=le"
+      - "traefik.http.routers.corvus.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.corvus.loadbalancer.server.port=9443"
+
+networks:
+  traefik:
+    name: traefik
+    external: true #do not expose external for security risk
