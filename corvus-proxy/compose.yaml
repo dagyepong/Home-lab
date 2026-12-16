@@ -5,7 +5,7 @@ services:
     ports:
       - "83:80"     # your sites
       - "441:443"
-      - "9443:9443" # admin console
+      - "127.0.0.1:9443:9443" # local/SSH-only admin console fallback
     volumes:
       - ./data:/data
     networks:
