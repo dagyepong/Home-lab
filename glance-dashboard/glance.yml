@@ -40,8 +40,8 @@ pages:
                   - title: ArgoCD
                     url: https://argocd.linuxpad.blog
                     icon: di:argo-cd.svg
-                  - title: Registry
-                    url: https://registry.linuxpad.blog
+                  - title: Dockhand
+                    url: https://dockhand.tail9f20b.ts.net/
                     icon: di:docker.svg
               - title: Infrastructure
                 links:
@@ -57,11 +57,14 @@ pages:
                   - title: Speedtest
                     url: https://speedtest.linuxpad.blog
                     icon: di:openspeedtest.png
-                  - title: ntfy
+                  - title: Glances Dashboard
+                    url: https://glances.linuxpad.blog
+                    icon: di:glances.svg
+                  - title: Ntfy
                     url: https://ntfy.linuxpad.blog
                     icon: di:ntfy.svg
-                  - title: Kiali
-                    url: https://kiali.linuxpad.blog
+                  - title: Kali Linux Docker
+                    url: https://kali.linuxpad.blog
                     icon: mdi:graph-outline
                   - title: WireGuard
                     url: https://vpn.linuxpad.blog
