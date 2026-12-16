@@ -54,6 +54,9 @@ pages:
                   - title: SSO
                     url: https://auth.linuxpad.blog
                     icon: di:kanidm.svg
+                  - title: Headscale
+                    url: https://headscale.linuxpad.blog/
+                    icon: di:tailscale.svg
                   - title: Traefik Manager
                     url: https://traefik-manager.tail9f20b.ts.net/
                     icon: di:traefik.svg
