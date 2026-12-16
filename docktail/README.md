@@ -1,4 +1,7 @@
 ```bash
+mkdir traefik
+cd traefik/
+
 mkdir logs
 mkdir dynamic {crowdsec.yaml,corvus-transport.yml}
 mkdir config
