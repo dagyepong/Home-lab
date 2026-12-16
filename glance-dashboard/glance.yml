@@ -12,11 +12,14 @@ pages:
               - title: Apps
                 links:
                   - title: Actual Budget
-                    url: https://budget.example.com
+                    url: https://budget.linuxpad.blog
                     icon: di:actual-budget.svg
                   - title: PairDrop
-                    url: https://drop.example.com
+                    url: https://drop.linuxpad.blog
                     icon: di:pairdrop.png
+                  - title: Bitwarden
+                    url: https://vault.linuxpad.blog
+                    icon: di:bitwarden.svg
                   - title: Chat
                     url: https://chat.linuxpad.blog
                     icon: di:matrix.svg
