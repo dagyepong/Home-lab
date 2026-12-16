@@ -6,7 +6,7 @@ mkdir crowdsec {acquis.yaml}
 mkdir ssl {acme.json}
 ```
 
-Note: To use `corvus-reverse-proxy` with traefik, add this to the dynamic folder as shown above:
+Note: To use `corvus-reverse-proxy` with traefik, add this to the dynamic folder as shown above. All dynamic file providers are kept here:
 
 **corvus-transport.yml:**
 
