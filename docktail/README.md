@@ -8,7 +8,7 @@ mkdir ssl {acme.json}
 
 Note: To use `corvus-reverse-proxy` with traefik, add this to the dynamic folder as shown above:
 
-###**corvus-transport.yml:**
+**corvus-transport.yml:**
 
 ```yaml
 http:
@@ -22,7 +22,7 @@ http:
 
 
 
-###**crowdsec:**
+**crowdsec:**
 
 
 Create ./dynamic/crowdsec.yaml for the middleware:
@@ -42,7 +42,7 @@ http:
 ```
 
 
-###**Create ./crowdsec/acquis.yaml to tell CrowdSec which log to parse:**
+**Create ./crowdsec/acquis.yaml to tell CrowdSec which log to parse:**
 
 ```yaml
 filenames:
@@ -51,7 +51,7 @@ labels:
   type: traefik
 ```
 
-###**Generate the key after CrowdSec starts:**
+**Generate the key after CrowdSec starts:**
 
 ```bash
 docker compose up -d crowdsec
