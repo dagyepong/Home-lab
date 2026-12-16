@@ -34,3 +34,19 @@ Router naming: Give each hosted site its own unique router/service name in Traef
 Middleware choice: You can apply crowdsec@file to public sites and reserve authelia@docker for corvus.linuxpad.blog (the admin console) or private apps.
 
 Host ports 83:80 and 441:443: Once sites are routed through Traefik to Corvus over the traefik network, you only need host port mappings on Corvus if you have a specific reason to bypass Traefik on those ports.
+
+Example Traefik Labels for Multiple Subdomains
+
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.docker.network=traefik"
+  - "traefik.http.routers.corvus-sites.rule=Host(`app1.linuxpad.blog`) || Host(`app2.linuxpad.blog`)"
+  - "traefik.http.routers.corvus-sites.entrypoints=https"
+  - "traefik.http.routers.corvus-sites.tls=true"
+  - "traefik.http.routers.corvus-sites.tls.certresolver=le"
+  - "traefik.http.routers.corvus-sites.middlewares=crowdsec@file"
+  - "traefik.http.services.corvus-sites.loadbalancer.server.port=80"
+  - "traefik.http.services.corvus-sites.loadbalancer.server.scheme=http"
+```
+
