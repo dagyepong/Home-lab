@@ -55,7 +55,7 @@ pages:
                     url: https://auth.linuxpad.blog
                     icon: di:kanidm.svg
                   - title: Headscale
-                    url: https://headscale.linuxpad.blog/
+                    url: https://headscale.linuxpad.blog/admin
                     icon: di:tailscale.svg
                   - title: Traefik Manager
                     url: https://traefik-manager.tail9f20b.ts.net/
