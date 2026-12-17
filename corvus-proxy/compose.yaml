@@ -36,6 +36,35 @@ services:
       - "traefik.http.services.corvus-pdf.loadbalancer.server.port=80"
       - "traefik.http.services.corvus-pdf.loadbalancer.server.scheme=http"
 
+
+       # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
+      - "traefik.http.routers.corvus-monkeytype.rule=Host(`monkeytype.linuxpad.blog`)"
+      - "traefik.http.routers.corvus-monkeytype.entrypoints=https"
+      - "traefik.http.routers.corvus-monkeytype.tls=true"
+      - "traefik.http.routers.corvus-monkeytype.tls.certresolver=le"
+      - "traefik.http.routers.corvus-monkeytype.middlewares=crowdsec@file"
+      - "traefik.http.routers.corvus-monkeytype.service=corvus-monkeytype"
+      - "traefik.http.services.corvus-monkeytype.loadbalancer.server.port=80"
+      - "traefik.http.services.corvus-monkeytype.loadbalancer.server.scheme=http"
+
+
+
+
+
+      # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
+      - "traefik.http.routers.corvus-speedtest.rule=Host(`speedtest.linuxpad.blog`)"
+      - "traefik.http.routers.corvus-speedtest.entrypoints=https"
+      - "traefik.http.routers.corvus-speedtest.tls=true"
+      - "traefik.http.routers.corvus-speedtest.tls.certresolver=le"
+      - "traefik.http.routers.corvus-speedtest.middlewares=crowdsec@file"
+      - "traefik.http.routers.corvus-speedtest.service=corvus-speedtest"
+      - "traefik.http.services.corvus-speedtest.loadbalancer.server.port=80"
+      - "traefik.http.services.corvus-speedtest.loadbalancer.server.scheme=http"
+
+
+
+
+
       # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
       # - "traefik.http.routers.corvus-<app>.rule=Host(`<app>.linuxpad.blog`)"
       # - "traefik.http.routers.corvus-<app>.entrypoints=https"
@@ -63,6 +92,35 @@ services:
   #   restart: unless-stopped
   #   networks:
   #     - traefik
+
+
+
+  monkeytype:
+    image: themythologist/monkeytype:frontend-latest
+    container_name: monkeytype
+    restart: unless-stopped
+    networks:
+      - traefik
+
+
+  speedtest:
+    container_name: speedtest-tracker
+    image: henrywhitaker3/speedtest-tracker:latest
+    restart: unless-stopped
+    volumes:
+      - ./config:/config
+    networks:
+      - traefik
+    environment:
+      - TZ=Europe/Zurich
+      - PUID=1026
+      - PGID=100
+      - OOKLA_EULA_GDPR=true
+    logging:
+      driver: json-file
+      options:
+        max-file: "10"
+        max-size: 200k
 
 networks:
   traefik:
