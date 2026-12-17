@@ -60,3 +60,9 @@ Verify the subnet CIDR (such as 172.18.0.0/16) used for Corvus trusted proxies:
 docker network inspect traefik --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
 
+Get Public IP:
+
+```bash
+ curl ifconfig.me
+ ```
+ 
