@@ -3,9 +3,9 @@ services:
     image: ghcr.io/corvus-gateway/gateway:latest
     restart: unless-stopped
     ports:
-      - "83:80"     # your sites
+      - "83:80"                 # site traffic handled by Corvus
       - "441:443"
-      - "127.0.0.1:9443:9443" # local/SSH-only admin console fallback
+      - "127.0.0.1:9443:9443"   # local/SSH-only admin console fallback
     volumes:
       - ./data:/data
     networks:
@@ -13,14 +13,56 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
+
+      # 1. Corvus Admin Console (port 9443 HTTPS)
       - "traefik.http.routers.corvus.rule=Host(`corvus.linuxpad.blog`)"
       - "traefik.http.routers.corvus.entrypoints=https"
       - "traefik.http.routers.corvus.tls=true"
       - "traefik.http.routers.corvus.tls.certresolver=le"
       - "traefik.http.routers.corvus.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.routers.corvus.service=corvus"
       - "traefik.http.services.corvus.loadbalancer.server.port=9443"
       - "traefik.http.services.corvus.loadbalancer.server.scheme=https"
       - "traefik.http.services.corvus.loadbalancer.serversTransport=corvus-insecure@file"
+
+      # 2. Active Site: pdf.linuxpad.blog -> Corvus HTTP port 80
+      # Inside Corvus UI, forward this domain to Host/IP: bentopdf, Port: 8080, Scheme: http
+      - "traefik.http.routers.corvus-pdf.rule=Host(`pdf.linuxpad.blog`)"
+      - "traefik.http.routers.corvus-pdf.entrypoints=https"
+      - "traefik.http.routers.corvus-pdf.tls=true"
+      - "traefik.http.routers.corvus-pdf.tls.certresolver=le"
+      - "traefik.http.routers.corvus-pdf.middlewares=crowdsec@file"
+      - "traefik.http.routers.corvus-pdf.service=corvus-pdf"
+      - "traefik.http.services.corvus-pdf.loadbalancer.server.port=80"
+      - "traefik.http.services.corvus-pdf.loadbalancer.server.scheme=http"
+
+      # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
+      # - "traefik.http.routers.corvus-<app>.rule=Host(`<app>.linuxpad.blog`)"
+      # - "traefik.http.routers.corvus-<app>.entrypoints=https"
+      # - "traefik.http.routers.corvus-<app>.tls=true"
+      # - "traefik.http.routers.corvus-<app>.tls.certresolver=le"
+      # - "traefik.http.routers.corvus-<app>.middlewares=crowdsec@file"
+      # - "traefik.http.routers.corvus-<app>.service=corvus-<app>"
+      # - "traefik.http.services.corvus-<app>.loadbalancer.server.port=80"
+      # - "traefik.http.services.corvus-<app>.loadbalancer.server.scheme=http"
+
+  bentopdf:
+    image: ghcr.io/alam00000/bentopdf-simple:latest
+    container_name: bentopdf
+    restart: unless-stopped
+    environment:
+      - DISABLE_IPV6=true
+    networks:
+      - traefik
+    # No traefik.* labels needed here: Corvus connects to "bentopdf:8080" over the shared traefik network.
+
+  # Dummy / Example Backend Service (no traefik.* labels needed if routed through Corvus)
+  # dummy-app:
+  #   image: ghcr.io/example/dummy-app:latest
+  #   container_name: dummy-app
+  #   restart: unless-stopped
+  #   networks:
+  #     - traefik
 
 networks:
   traefik:

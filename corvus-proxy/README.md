@@ -1,52 +1,62 @@
-Add a File-Provider ServersTransport and Label1.Create a ServersTransport file in Traefik's dynamic directory:Uses existing @file provider.Add a YAML file (for example, corvus-transport.yml) inside the dynamic configuration folder already mounted into your Traefik container:
+Corvus Dashboard Configuration Steps
+Access the Corvus Dashboard: Open [https://corvus.linuxpad.blog](https://corvus.linuxpad.blog) (protected via Traefik + Authelia/CrowdSec) or use your local/SSH fallback at [https://127.0.0.1:9443](https://127.0.0.1:9443).
+
+Configure Trusted Proxies: In Corvus proxy/security settings, enable trusted proxy handling and include the traefik Docker network subnet (172.18.0.0/16) so client IPs (X-Forwarded-For) are preserved accurately.
+
+Create / Edit the pdf.linuxpad.blog Proxy Host:
+
+Domains: pdf.linuxpad.blog
+
+Forward target: Forward to a service
+
+Scheme: http
+
+Host / IP: bentopdf (use the Docker container name on the traefik network rather than 192.168.1.187:8080, which collides with link.linuxpad.blog)
+
+Port: 8080
+
+Save and Monitor: Save the proxy host, open [https://pdf.linuxpad.blog](https://pdf.linuxpad.blog), and inspect the Corvus dashboard logs/traffic view to confirm incoming hits and client IPs.
+
+Apply compose changes and verify container labels:
 
 ```yaml
-http:
-  serversTransports:
-    corvus-insecure:
-      insecureSkipVerify: true
-
+cd ~/corvus-proxy
+docker compose config
+docker compose up -d --force-recreate
+docker inspect corvus-proxy-corvus-1 --format '{{json .Config.Labels}}' | tr ',' '\n' | grep 'corvus-pdf'
 ```
 
-Verification: Check docker logs <traefik-container> to confirm Traefik reloads the file provider without YAML or transport errors.
 
-Add Traefik Router Labels for Hosted Sites
-In the compose file for the service(s) you want routed through Corvus—or on a dedicated router/service definition attached to the external traefik network—add Traefik labels targeting corvus:80:
+Verify admin and site endpoints:
 
-```yaml
-networks:
-      - traefik
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=traefik"
-      - "traefik.http.routers.corvus-site.rule=Host(`app.linuxpad.blog`)"
-      - "traefik.http.routers.corvus-site.entrypoints=https"
-      - "traefik.http.routers.corvus-site.tls=true"
-      - "traefik.http.routers.corvus-site.tls.certresolver=le"
-      - "traefik.http.routers.corvus-site.middlewares=crowdsec@file"
-      - "traefik.http.services.corvus-site.loadbalancer.server.port=80"
-      - "traefik.http.services.corvus-site.loadbalancer.server.scheme=http"
+```bash
+curl -I https://corvus.linuxpad.blog
+curl -s https://pdf.linuxpad.blog | grep -iE 'bentopdf|link\.linuxpad\.blog|Dennis Agyepong' | head -n 10
 ```
 
+Commands to View and Inspect the traefik Network:
 
-Router naming: Give each hosted site its own unique router/service name in Traefik labels (for example, corvus-site vs. corvus for the admin console) so rules and middlewares do not collide.
+List Docker networks and filter for traefik:
 
-Middleware choice: You can apply crowdsec@file to public sites and reserve authelia@docker for corvus.linuxpad.blog (the admin console) or private apps.
+```bash
+docker network ls | grep traefik
+```
 
-Host ports 83:80 and 441:443: Once sites are routed through Traefik to Corvus over the traefik network, you only need host port mappings on Corvus if you have a specific reason to bypass Traefik on those ports.
+Inspect full network details (subnet, gateway, attached containers, and IPs):
 
-Example Traefik Labels for Multiple Subdomains
+```bash
+docker network inspect traefik
+```
 
-```yaml
-labels:
-  - "traefik.enable=true"
-  - "traefik.docker.network=traefik"
-  - "traefik.http.routers.corvus-sites.rule=Host(`app1.linuxpad.blog`) || Host(`app2.linuxpad.blog`)"
-  - "traefik.http.routers.corvus-sites.entrypoints=https"
-  - "traefik.http.routers.corvus-sites.tls=true"
-  - "traefik.http.routers.corvus-sites.tls.certresolver=le"
-  - "traefik.http.routers.corvus-sites.middlewares=crowdsec@file"
-  - "traefik.http.services.corvus-sites.loadbalancer.server.port=80"
-  - "traefik.http.services.corvus-sites.loadbalancer.server.scheme=http"
+Show a compact list of attached container names and IP addresses on traefik:
+
+```bash
+docker network inspect traefik --format '{{range .Containers}}{{.Name}} -> {{.IPv4Address}}{{"\n"}}{{end}}'
+```
+
+Verify the subnet CIDR (such as 172.18.0.0/16) used for Corvus trusted proxies:
+
+```bash
+docker network inspect traefik --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
 
