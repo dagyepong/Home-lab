@@ -32,6 +32,9 @@ pages:
                   - title: Photos
                     url: https://photos.linuxpad.blog
                     icon: di:immich.svg
+                  - title: Pdf Editor
+                    url: https://pdf.linuxpad.blog
+                    icon: di:pdf-editor.svg
                   - title: Hister
                     url: https://hister.linuxpad.blog
                     icon: mdi:magnify
@@ -51,7 +54,7 @@ pages:
                     icon: di:argo-cd.svg
                   - title: Blog
                     url: https://linuxpad.blog/ghost
-                    icon: di:ghost.svg
+                    icon: di:wordpress.svg
                   - title: Dockhand
                     url: https://dockhand.tail9f20b.ts.net/
                     icon: di:docker.svg
@@ -72,6 +75,9 @@ pages:
                   - title: Telltale DNS
                     url: http://192.168.1.187:8053/
                     icon: di:pi-hole.svg
+                  - title: Corvus Proxy Manager
+                    url: https://corvus.linuxpad.blog
+                    icon: di:nginx.svg
                   - title: OpenBao
                     url: https://openbao.linuxpad.blog
                     icon: di:openbao.svg
