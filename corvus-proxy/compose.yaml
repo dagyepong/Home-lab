@@ -1,3 +1,9 @@
+x-hardening: &hardening
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
 services:
   corvus:
     image: ghcr.io/corvus-gateway/gateway:latest
@@ -25,8 +31,7 @@ services:
       - "traefik.http.services.corvus.loadbalancer.server.scheme=https"
       - "traefik.http.services.corvus.loadbalancer.serversTransport=corvus-insecure@file"
 
-      # 2. Active Site: pdf.linuxpad.blog -> Corvus HTTP port 80
-      # Inside Corvus UI, forward this domain to Host/IP: bentopdf, Port: 8080, Scheme: http
+      # 2. pdf.linuxpad.blog -> Corvus HTTP port 80
       - "traefik.http.routers.corvus-pdf.rule=Host(`pdf.linuxpad.blog`)"
       - "traefik.http.routers.corvus-pdf.entrypoints=https"
       - "traefik.http.routers.corvus-pdf.tls=true"
@@ -36,8 +41,7 @@ services:
       - "traefik.http.services.corvus-pdf.loadbalancer.server.port=80"
       - "traefik.http.services.corvus-pdf.loadbalancer.server.scheme=http"
 
-
-       # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
+      # 3. monkeytype.linuxpad.blog -> Corvus HTTP port 80
       - "traefik.http.routers.corvus-monkeytype.rule=Host(`monkeytype.linuxpad.blog`)"
       - "traefik.http.routers.corvus-monkeytype.entrypoints=https"
       - "traefik.http.routers.corvus-monkeytype.tls=true"
@@ -47,11 +51,7 @@ services:
       - "traefik.http.services.corvus-monkeytype.loadbalancer.server.port=80"
       - "traefik.http.services.corvus-monkeytype.loadbalancer.server.scheme=http"
 
-
-
-
-
-      # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
+      # 4. speedtest.linuxpad.blog -> Corvus HTTP port 80
       - "traefik.http.routers.corvus-speedtest.rule=Host(`speedtest.linuxpad.blog`)"
       - "traefik.http.routers.corvus-speedtest.entrypoints=https"
       - "traefik.http.routers.corvus-speedtest.tls=true"
@@ -61,19 +61,15 @@ services:
       - "traefik.http.services.corvus-speedtest.loadbalancer.server.port=80"
       - "traefik.http.services.corvus-speedtest.loadbalancer.server.scheme=http"
 
-
-
-
-
-      # 3. Example / Dummy Site Template (uncomment & rename <app> to add another Corvus-protected site)
-      # - "traefik.http.routers.corvus-<app>.rule=Host(`<app>.linuxpad.blog`)"
-      # - "traefik.http.routers.corvus-<app>.entrypoints=https"
-      # - "traefik.http.routers.corvus-<app>.tls=true"
-      # - "traefik.http.routers.corvus-<app>.tls.certresolver=le"
-      # - "traefik.http.routers.corvus-<app>.middlewares=crowdsec@file"
-      # - "traefik.http.routers.corvus-<app>.service=corvus-<app>"
-      # - "traefik.http.services.corvus-<app>.loadbalancer.server.port=80"
-      # - "traefik.http.services.corvus-<app>.loadbalancer.server.scheme=http"
+      # 5. vantage.linuxpad.blog -> Corvus HTTP port 80
+      - "traefik.http.routers.corvus-vantage.rule=Host(`vantage.linuxpad.blog`)"
+      - "traefik.http.routers.corvus-vantage.entrypoints=https"
+      - "traefik.http.routers.corvus-vantage.tls=true"
+      - "traefik.http.routers.corvus-vantage.tls.certresolver=le"
+      - "traefik.http.routers.corvus-vantage.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.routers.corvus-vantage.service=corvus-vantage"
+      - "traefik.http.services.corvus-vantage.loadbalancer.server.port=80"
+      - "traefik.http.services.corvus-vantage.loadbalancer.server.scheme=http"
 
   bentopdf:
     image: ghcr.io/alam00000/bentopdf-simple:latest
@@ -83,17 +79,6 @@ services:
       - DISABLE_IPV6=true
     networks:
       - traefik
-    # No traefik.* labels needed here: Corvus connects to "bentopdf:8080" over the shared traefik network.
-
-  # Dummy / Example Backend Service (no traefik.* labels needed if routed through Corvus)
-  # dummy-app:
-  #   image: ghcr.io/example/dummy-app:latest
-  #   container_name: dummy-app
-  #   restart: unless-stopped
-  #   networks:
-  #     - traefik
-
-
 
   monkeytype:
     image: themythologist/monkeytype:frontend-latest
@@ -101,7 +86,6 @@ services:
     restart: unless-stopped
     networks:
       - traefik
-
 
   speedtest:
     container_name: speedtest-tracker
@@ -122,7 +106,105 @@ services:
         max-file: "10"
         max-size: 200k
 
+  init:
+    <<: *hardening
+    image: ghcr.io/levi-xy/vantage-backend:0.2.1
+    command: ["python", "-m", "app.cli", "standalone-init"]
+    user: "0:0"
+    cap_add: [CHOWN, FOWNER]
+    network_mode: none
+    restart: "no"
+    environment:
+      VANTAGE_TLS_NAMES: ${VANTAGE_TLS_NAMES:-vantage-frontend,vantage.linuxpad.blog}
+      VANTAGE_FORCE_NEW_KEY: ${VANTAGE_FORCE_NEW_KEY:-false}
+      VANTAGE_DATABASE_URL: ${VANTAGE_DATABASE_URL:-sqlite:////data/vantage.db}
+    volumes:
+      - master-key:/vantage-init/key
+      - prometheus-token:/vantage-init/token
+      - tls:/vantage-init/tls
+      - prometheus-config:/vantage-init/prometheus
+      - backend-data:/data:ro
+    tmpfs: [/tmp]
+
+  backend:
+    <<: *hardening
+    image: ghcr.io/levi-xy/vantage-backend:0.2.1
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    stop_grace_period: 20s
+    environment:
+      VANTAGE_RELEASE: "0.2.1"
+      VANTAGE_DATABASE_URL: ${VANTAGE_DATABASE_URL:-sqlite:////data/vantage.db}
+      VANTAGE_MASTER_KEY_FILE: /run/vantage/key/master_key
+      VANTAGE_PROMETHEUS_TOKEN_FILE: /run/secrets/prometheus_token
+      VANTAGE_COOKIE_SECURE: ${VANTAGE_COOKIE_SECURE:-true}
+      VANTAGE_SESSION_MAX_HOURS: ${VANTAGE_SESSION_MAX_HOURS:-12}
+      VANTAGE_SESSION_IDLE_MINUTES: ${VANTAGE_SESSION_IDLE_MINUTES:-120}
+      VANTAGE_DOWN_AFTER_FAILED_CYCLES: ${VANTAGE_DOWN_AFTER_FAILED_CYCLES:-3}
+      VANTAGE_LOG_LEVEL: ${VANTAGE_LOG_LEVEL:-INFO}
+      VANTAGE_PROMETHEUS_RETENTION: ${VANTAGE_PROMETHEUS_RETENTION:-30d}
+      VANTAGE_TRUSTED_PROXIES: ${VANTAGE_TRUSTED_PROXIES:-192.168.255.242/32}
+      VANTAGE_PUBLIC_HOSTS: ${VANTAGE_PUBLIC_HOSTS:-vantage.linuxpad.blog}
+    volumes:
+      - backend-data:/data
+      - master-key:/run/vantage/key:ro
+      - prometheus-token:/run/secrets:ro
+    tmpfs: [/tmp]
+    sysctls:
+      net.ipv4.ping_group_range: "0 65535"
+
+  frontend:
+    <<: *hardening
+    image: ghcr.io/levi-xy/vantage-frontend:0.2.1
+    container_name: vantage-frontend
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+    environment:
+      VANTAGE_HTTPS: ${VANTAGE_HTTPS:-false}
+      VANTAGE_HSTS: ${VANTAGE_HSTS:-false}
+    volumes:
+      - tls:/run/secrets:ro
+    tmpfs: [/tmp]
+    networks:
+      default:
+        ipv4_address: 192.168.255.242
+      traefik:
+
+  prometheus:
+    <<: *hardening
+    image: prom/prometheus:v3.2.1
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    command:
+      - --config.file=/etc/vantage/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${VANTAGE_PROMETHEUS_RETENTION:-30d}
+      - --storage.tsdb.retention.size=${VANTAGE_PROMETHEUS_RETENTION_SIZE:-10GB}
+    volumes:
+      - prometheus-config:/etc/vantage:ro
+      - prometheus-token:/run/secrets:ro
+      - prometheus-data:/prometheus
+
 networks:
+  default:
+    ipam:
+      config:
+        - subnet: 192.168.255.240/28
+          ip_range: 192.168.255.248/29
+          gateway: 192.168.255.241
   traefik:
     name: traefik
     external: true
+
+volumes:
+  master-key:
+  prometheus-token:
+  tls:
+  prometheus-config:
+  backend-data:
+  prometheus-data:

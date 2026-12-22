@@ -66,3 +66,27 @@ Get Public IP:
  curl ifconfig.me
  ```
  
+
+ Note for vantage Dashboard SErvice:
+
+ Generate or read Vantage's setup code:
+
+ ```bash
+ docker compose exec backend python -m app.cli setup-code
+ ```
+
+ Extract master_key from the backend container:
+
+ ```bash
+ umask 077
+docker compose cp backend:/run/vantage/key/master_key /tmp/vantage-master.key
+```
+
+Corvus UI Dashboard settings:
+
+Domains:  vantage.linuxpad.blog
+Host / IP : vantage-frontend
+Port: 8443
+
+Always open the server address 'vantage.linuxpad.blog' in private window in brave browser
+
