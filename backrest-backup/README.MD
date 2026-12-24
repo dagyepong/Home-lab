@@ -40,41 +40,26 @@ A few parts go further than what I ran in my lab. Those say so where they start,
     - [Add the repository](#add-the-repository)
     - [What to keep outside this server](#what-to-keep-outside-this-server)
   - [3. Prepare the databases](#3-prepare-the-databases)
-    - [See where each app keeps its data](#see-where-each-app-keeps-its-data)
-    - [The export script](#the-export-script)
-    - [The restore script](#the-restore-script)
-    - [Run it every night](#run-it-every-night)
-  - [4. The plan and the first backup](#4-the-plan-and-the-first-backup)
-    - [Add the plan](#add-the-plan)
-    - [Add the check](#add-the-check)
-    - [Make the first backup](#make-the-first-backup)
+    - [Install \& Schedule with cronie](#install--schedule-with-cronie)
   - [5. Get one file back](#5-get-one-file-back)
   - [6. Rebuild everything on a new server](#6-rebuild-everything-on-a-new-server)
     - [Docker and Backrest](#docker-and-backrest)
     - [The old backups](#the-old-backups)
-    - [The files](#the-files)
+    - [Restore files](#restore-files)
     - [The new name](#the-new-name)
     - [Homepage](#homepage)
     - [Paperless-ngx and Uptime Kuma](#paperless-ngx-and-uptime-kuma)
-    - [The nightly backup](#the-nightly-backup)
   - [What about the whole server?](#what-about-the-whole-server)
     - [Let Backrest see the two folders](#let-backrest-see-the-two-folders)
     - [A second plan](#a-second-plan)
-    - [Get a file back](#get-a-file-back)
-    - [If you want the exact same server back](#if-you-want-the-exact-same-server-back)
-  - [Error messages](#error-messages)
-    - [Test Configuration](#test-configuration)
-    - [Everything else](#everything-else)
-  - [Apps that keep files in a Docker volume, and the official Paperless file](#apps-that-keep-files-in-a-docker-volume-and-the-official-paperless-file)
-  - [Apps with other databases](#apps-with-other-databases)
-    - [PostgreSQL](#postgresql)
-    - [MariaDB and MySQL](#mariadb-and-mysql)
-    - [SQLite](#sqlite)
-    - [The check](#the-check)
   - [Renewing the certificate](#renewing-the-certificate)
   - [Moving from http to https](#moving-from-http-to-https)
   - [Protecting Backrest's own page](#protecting-backrests-own-page)
   - [What this doesn't cover](#what-this-doesnt-cover)
+  - [Backrest add repo error fix (UI BUG FOR SCHEMA: VERSION 7):](#backrest-add-repo-error-fix-ui-bug-for-schema-version-7)
+  - [Initialize and Register the Repository(MAIN Docker Server/Arch):](#initialize-and-register-the-repositorymain-docker-serverarch)
+  - [Backup Plan:](#backup-plan)
+  - [Exclusions (Exclude Patterns)](#exclusions-exclude-patterns)
 
 ## What you need
 
@@ -339,7 +324,7 @@ Click Add Repo.
 | Field | What goes in |
 |---|---|
 | Repo Name | `backupbox` |
-| Repository URI | `rest:https://backupbox:8000/homeserver/` |
+| Repository URI | `rest:https://homeserver:psswd@192.168.1.227:8000/homeserver/` |
 | Password | the repository password, a new long one |
 
 The last part of the address is the username from `create_user`, because that login can only use the folder with its own name.
@@ -349,9 +334,7 @@ Save the repository password right away. It's what encrypts your backups, and no
 Under Env Vars, click Add for each of these three lines:
 
 ```
-RESTIC_REST_USERNAME=homeserver
-RESTIC_REST_PASSWORD=CHANGE_ME
-RESTIC_CACERT=/certs/backupbox.crt
+SSL_CERT_FILE=/certs/backupbox.crt
 ```
 
 Put your storage login in the first two. The third one stays the way it is. Backrest shows the storage password on this page, so be careful with screenshots.
@@ -372,230 +355,58 @@ If the server dies, these four things are how you get back in. Keep them somewhe
 
 - the repository password
 - the storage login, both username and password
-- the repository address, `rest:https://backupbox:8000/homeserver/`
+- the repository address, `rest:https://homeserver:psswd@192.168.1.227:8000/homeserver/`
 - Backrest's `compose.yaml`
 
 You don't have to save the certificate, because a new server gets it from the backup box again. I'd keep a copy of its fingerprint with the rest, so you can compare it. You can also read it on the backup box whenever you need it.
 
 ## 3. Prepare the databases
 
-### See where each app keeps its data
+Run backup-database.sh at 2:30 AM (30 2 * * *) via cronie so it has a 30-minute buffer before the 3:00 AM arch-stacks Backrest snapshot. Your check-exports.sh hook checks that files are under 2 hours old (-mmin -120), so a 2:30 AM export stays well inside the freshness window while giving pg_dump and SQLite backups plenty of time to finish.
 
-`docker ps` shows the names of your containers. Put each name at the end of this command:
 
-```bash
-docker inspect -f \
-  '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}' \
-  homepage
-```
+Because backup-database.sh uses set -euo pipefail and removes last-success at the top, a failed export stops before writing last-success. When check-exports.sh runs at 3:00 AM with ON_ERROR_CANCEL, Backrest aborts the snapshot instead of uploading a half-baked or stale export.
 
-I ran it for `homepage`, `paperless-webserver-1`, `paperless-db-1` and `uptime-kuma`. The path in front of the arrow is the real place on your server.
+### Install & Schedule with cronie
 
-If it starts with `/opt/stacks`, Backrest can see it. If it starts with `/var/lib/docker/volumes`, it's a Docker volume, and Backrest can't see it. A database in a volume is handled by the export below. Other files in a volume need [an extra step](#apps-that-keep-files-in-a-docker-volume-and-the-official-paperless-file), and that includes your documents if you use the official Paperless compose file as it comes.
-
-### The export script
-
-A database can be in the middle of a change when it's copied, so I export it to a complete file first and back up that file.
+Install backup-database.sh and make sure PATH includes docker and sqlite3 (since cronie runs with a minimal environment):
 
 ```bash
-cd /opt/stacks
-nano backup-databases.sh
+
+sudo install -m 750 /home/nana/docker/backrest/backup-database.sh /usr/local/bin/backup-database.sh
 ```
 
-It's also in [backup-databases.sh](backup-databases.sh).
+Add the crontab entry (using doas or root's crontab since the script calls docker and reads /home/nana/docker database files):
 
 ```bash
-#!/usr/bin/env bash
-# Exports the databases into /opt/stacks/db-exports, where Backrest sees them.
-set -euo pipefail   # stop at the first error, the last good export stays
-cd /opt/stacks
-mkdir -p db-exports
-chmod 700 db-exports
-rm -f db-exports/last-success
 
-# Paperless-ngx (PostgreSQL)
-docker exec paperless-db-1 \
-  pg_dump -U paperless -Fc paperless > db-exports/paperless.tmp
-mv db-exports/paperless.tmp db-exports/paperless.dump
-
-# Uptime Kuma (SQLite)
-docker exec uptime-kuma sqlite3 /app/data/kuma.db ".backup /tmp/kuma.db"
-docker cp -q uptime-kuma:/tmp/kuma.db db-exports/kuma.tmp
-mv db-exports/kuma.tmp db-exports/kuma.db
-
-# Last step: only written when every export above worked
-date > db-exports/last-success
-echo "Database exports finished: $(date)"
+sudo crontab -e
 ```
 
-Check the name `paperless-db-1` against `docker ps`. The two words `paperless` in the `pg_dump` line are the database user and the database name. You find both in the app's compose file, as `POSTGRES_USER` and `POSTGRES_DB`.
-
-If you don't run one of these apps, delete its lines here, and its file name from the check in part 4. For another app, see [Apps with other databases](#apps-with-other-databases).
-
-The Uptime Kuma lines save its database, which holds the monitors, the history and the login. Pictures you uploaded to a status page aren't in it.
-
-Make it executable and run it once:
+Add:
 
 ```bash
-chmod +x backup-databases.sh
-./backup-databases.sh
-ls -l db-exports
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+30 2 * * * /usr/local/bin/backup-database.sh >> /var/log/backrest-db-export.log 2>&1
 ```
 
-You should see `kuma.db`, `last-success` and `paperless.dump`. If `last-success` is missing, one of the exports failed, and the message above it says which one.
-
-### The restore script
-
-This is the other half. It isn't needed now, but it goes next to the export script, so it's in the backup when you need it on a new server.
+Confirm cronie is active on your Arch host:
 
 ```bash
-nano restore-databases.sh
+
+systemctl status cronie --no-pager
 ```
 
-It's also in [restore-databases.sh](restore-databases.sh).
-
-```bash
-#!/usr/bin/env bash
-# Loads the exports from /opt/stacks/db-exports and starts the apps.
-# For a new server. An app that already has data is skipped.
-set -euo pipefail   # stop at the first error
-stop() { echo "Stopped: $1"; exit 1; }
-
-# Every export has to be here
-cd /opt/stacks
-for f in paperless.dump kuma.db; do
-  [ -s "db-exports/$f" ] || stop "db-exports/$f is missing or empty."
-done
-
-# Paperless-ngx (PostgreSQL): first the database, then the app
-cd /opt/stacks/paperless-ngx
-docker compose up -d db
-SECONDS=0
-until docker exec paperless-db-1 pg_isready -q -h 127.0.0.1; do
-  [ $SECONDS -lt 120 ] || stop "the Paperless database doesn't start."
-  sleep 1
-done
-tables=$(docker exec paperless-db-1 psql -U paperless -d paperless \
-  -Atc "select count(*) from pg_tables where schemaname = 'public'")
-if [ "$tables" = 0 ]; then
-  docker exec -i paperless-db-1 \
-    pg_restore -U paperless -d paperless --single-transaction \
-    < ../db-exports/paperless.dump
-  echo "Paperless: database restored."
-else
-  echo "Paperless already has data, skipped."
-fi
-docker compose up -d
-
-# Uptime Kuma (SQLite): first the file, then the app
-cd /opt/stacks/uptime-kuma
-docker compose create
-files=$(docker cp uptime-kuma:/app/data - | tar -t)
-if [[ $files != *kuma.db* ]]; then
-  docker cp -q ../db-exports/kuma.db uptime-kuma:/app/data/kuma.db
-  echo "Uptime Kuma: database restored."
-else
-  echo "Uptime Kuma already has data, skipped."
-fi
-docker compose up -d
-
-echo "Done, the apps are started."
-```
-
-If you changed a container name, a user or a database name in the export script, change it here too. If you deleted an app there, delete its lines here, and its file name in the `for` line.
-
-```bash
-chmod +x restore-databases.sh
-```
-
-You don't run it on this server. If you do it by accident, it skips both apps, because they already have data.
-
-### Run it every night
-
-```bash
-crontab -e
-```
-
-If it asks for an editor, press Enter for nano. Add this line at the bottom:
-
-```
-0 2 * * * /opt/stacks/backup-databases.sh
-```
-
-It runs at two o'clock every night. Pick a time when nobody uses the apps. A document you add after the export and before the backup can be in that backup without its entry in the database. The next night picks up both.
-
-Your user has to be in the `docker` group for this, as in the Docker part above.
-
-## 4. The plan and the first backup
-
-### Add the plan
-
-In Backrest, click Add Plan.
-
-| Field | What goes in |
-|---|---|
-| Plan Name | `docker-apps` |
-| Repository | `backupbox` |
-| Paths | `/stacks` |
-| Schedule | Cron, `30 2 * * *` |
-| Retention | By Time Period: Hourly 0, Daily 7, Weekly 4, Monthly 6 |
-
-Backrest shows `At 02:30 AM` under the schedule, so you can see that you typed it correctly. It's half an hour after the export.
-
-Add these five under Excludes, one line each:
-
-```
-/stacks/paperless-ngx/pgdata
-/stacks/backrest/data
-/stacks/backrest/cache
-/stacks/backrest/tmp
-/stacks/backrest/restore
-```
-
-The first one is the live Paperless database, which the export replaces. If another app has its live database in `/opt/stacks`, add it to the export script first, and then exclude its folder here too.
-
-### Add the check
-
-Without this, a failed export would leave yesterday's file in place, and Backrest would save it as if nothing happened.
-
-In the plan, under Advanced, click Add Hook and choose Command. Set Trigger Conditions to Snapshot Start, paste the text below into Script, and set Error Behavior to Cancel operation. It's also in [check-exports.sh](check-exports.sh).
-
-```bash
-# Snapshot Start hook, Error Behavior: Cancel operation.
-# Every file must be there, not empty and less than two hours old.
-cd /stacks/db-exports || exit 1
-for f in last-success paperless.dump kuma.db; do
-  [ -s "$f" ] && [ -n "$(find "$f" -mmin -120)" ] && continue
-  echo "Missing, empty or too old: $f"
-  exit 1
-done
-echo "Database exports OK"
-```
-
-If you added or removed an app in the export script, change the names in the `for` line to match. Leave `last-success` in.
-
-Click Submit.
-
-### Make the first backup
-
-The check wants a fresh export, so run that first, every time you start a backup by hand:
-
-```bash
-./backup-databases.sh
-```
-
-You have to be in `/opt/stacks` for that. In Backrest, open `docker-apps` and click Backup Now. When it's done, click the backup, open the Snapshot Browser and go into `stacks`. Every one of your apps has to be in there, and `db-exports` with your database files. An app that isn't in the backup can't come back.
-
-Look again the next morning for a backup from 02:30, so you know it runs without you.
-
-If the check stops a backup, the entry turns orange in the list. Click it, and it says cancelled. The output under Hooks Triggered names the file that was missing or too old. No backup is made that time, not even of your other files, and nobody gets a message about it.
 
 ## 5. Get one file back
 
 I deleted `services.yaml`, the file with the links on my Homepage dashboard. Only do this after you've seen the file in your backup.
 
 ```bash
-cd /opt/stacks/homepage/config
+cd /home/nana/docker/homepage/config
 ls
 rm services.yaml
 ls
@@ -611,7 +422,7 @@ Reload the dashboard, and the links are gone.
 Then copy the file back on the server:
 
 ```bash
-cd /opt/stacks
+cd /home/nana/docker
 ls backrest
 sudo cp -a \
   backrest/restore/homepage/services.yaml homepage/config/
@@ -646,9 +457,8 @@ docker ps
 ```
 
 ```bash
-sudo mkdir -p /opt/stacks/backrest
-sudo chown -R $USER:$USER /opt/stacks
-cd /opt/stacks/backrest
+sudo mkdir -p /home/nana/docker/backrest
+cd /home/nana/docker/backrest
 nano compose.yaml
 ```
 
@@ -686,22 +496,36 @@ Click Add Repo and fill it in as in part 2, with the same address, the same stor
 
 Test Configuration now says it `found an existing repo`. Submit it and click `backupbox` on the left. The backups from `homeserver` are listed there.
 
-### The files
+### Restore files
 
-Open the newest backup and its Snapshot Browser, and check that all of your apps are in it. Open the menu next to the `stacks` folder, choose Restore to path, type `/restore/everything`, click Restore and confirm it.
-
-When the restore is green in the list, copy the files to their place:
+Stage the restored files into /home/nana/docker while excluding backrest/ (and adjust the stack directory names to match what you actually run, such as authelia, crowdsec, paperless-ngx, uptime-kuma):
 
 ```bash
-cd /opt/stacks
+
+cd /home/nana/docker
 R=backrest/restore/everything/stacks
-sudo cp -a \
-  $R/{homepage,paperless-ngx,uptime-kuma,db-exports} \
-  $R/{backup,restore}-databases.sh .
-ls
+
+doas cp -a \
+  "$R"/db-exports \
+  "$R"/paperless-ngx \
+  "$R"/uptime-kuma \
+  "$R"/authelia \
+  "$R"/crowdsec \
+  .
+  ```
+
+  Verification: ls -la /home/nana/docker/db-exports/last-success exists and matches the snapshot date.3.Run restore-database.sh before starting all apps:Database import.Execute your restore script so PostgreSQL (paperless-ngx) and SQLite databases (uptime-kuma, authelia, crowdsec) are populated before app containers boot against empty volumes:
+
+  ```bash
+  sudo /usr/local/bin/restore-database.sh
 ```
 
-Backrest's own folder stays out, because Backrest is already running here.
+Verification: Output reports databases restored (or skipped where data already existed) and exits 0.4.Remove the temporary /restore/everything staging tree:Cleanup.Once every container is healthy and verified, remove the extracted copy so you don't duplicate gigabytes of data on disk:
+
+```bash
+sudo rm -rf /home/nana/docker/backrest/restore/everything
+```
+
 
 ### The new name
 
@@ -728,7 +552,7 @@ If you use IP addresses, put in the old and the new one, with a backslash in fro
 ### Homepage
 
 ```bash
-cd /opt/stacks/homepage
+cd /home/nana/docker/homepage
 docker compose up -d
 ```
 
@@ -753,20 +577,6 @@ Open it at the address you use for Paperless, which was `http://newserver:8010` 
 
 Then open Uptime Kuma at `http://newserver:3001` and sign in with your old login. Monitors that point to the old server turn red. Open each one, click Edit, change the address and save.
 
-### The nightly backup
-
-The plan and the crontab line were on the old server, so add both again:
-
-1. Add the plan from [part 4](#add-the-plan) with the same settings, including the check.
-2. Run `crontab -e` and add the same line, `0 2 * * * /opt/stacks/backup-databases.sh`.
-3. Run the export and click Backup Now.
-
-```bash
-cd /opt/stacks
-./backup-databases.sh
-```
-
-The new backup is in the same repository, next to the old ones.
 
 ## What about the whole server?
 
@@ -828,209 +638,9 @@ sudo du -xh --max-depth=2 /home | sort -h | tail -n 15
 
 Submit it, open `server-files` and click Backup Now. On my small lab server it was 897 files and 2.4 MB, with no warnings. Files that only root can read were in it too. The second backup added nothing, because nothing had changed.
 
-### Get a file back
 
-It works like in [part 5](#5-get-one-file-back). In the Snapshot Browser, the files are under `host`, then `etc` or `home`. Use a new folder name every time you restore, because Backrest refuses a target folder that already exists.
 
-I restored `/host/home/demo/.bashrc` to `/restore/bashrc` and copied it back. Put in your own username for `your-user`:
 
-```bash
-cd /opt/stacks
-sudo cp -a \
-  backrest/restore/bashrc/.bashrc /home/your-user/
-```
-
-For a file from `/etc`, look at the difference first. This is for `/host/etc/hosts`, restored to `/restore/hosts`. If it prints nothing, both files are the same:
-
-```bash
-cd /opt/stacks
-sudo diff backrest/restore/hosts/hosts /etc/hosts
-```
-
-Only copy back the single files you need. Never copy the whole `etc` folder over the one of a running server, and not onto a new server either. It has the disk, network and user settings of the old machine in it, and the new one may not start or let you in anymore.
-
-### If you want the exact same server back
-
-For that you need an image of the whole disk. For a virtual machine on Proxmox, look at Proxmox Backup Server. For a physical PC, look at a disk imaging tool such as Clonezilla. I haven't tested either of them for this guide. I'd still keep the backups from this guide next to it, because getting one file or one app back is easier with them.
-
-## Error messages
-
-### Test Configuration
-
-Most of these take about half a minute to show up, because restic tries a few times first. The message is long and repeats itself, so look for these words in it:
-
-| It says | What to do |
-|---|---|
-| `401 Unauthorized` | The storage login is wrong. Check the username and password under Env Vars. If you just made the login, wait 30 seconds and test again |
-| it can't find or reach the server | Check the name in the address and that rest-server is running. If the name isn't known on your network, use the IP address |
-| `certificate signed by unknown authority` | The `RESTIC_CACERT` line is missing, or the backup box has a different certificate now. Get it again as in part 2, and compare the fingerprints |
-| `certificate is valid for backupbox, not ...` | The name or IP address you typed isn't in the certificate. Use one that is, or make a new certificate with the right ones |
-| `unable to read root certificate` | The file name in `RESTIC_CACERT` is wrong, or the `certs` line is missing in Backrest's compose file |
-| `certificate has expired or is not yet valid` | [Renew it](#renewing-the-certificate). If you just made it, check the date and time on both machines |
-| `unexpected HTTP response (400)` | The address starts with `rest:http`. Change it to `rest:https`, and then change the storage password as in [Moving from http to https](#moving-from-http-to-https), because it was already sent in readable form |
-
-Don't use `--insecure-tls` to get past a certificate error. It turns the check off, and then the certificate protects nothing.
-
-### Everything else
-
-| It says | What to do |
-|---|---|
-| `Missing, empty or too old: last-success` | The last export failed or is more than two hours old. Run `./backup-databases.sh`, read what it says, and start the backup again |
-| `container ... is not running` in the export | Start that app, and check its container name with `docker ps` |
-| `Stopped: db-exports/... is missing or empty.` | The export wasn't in the backup, or `db-exports` wasn't copied to `/opt/stacks`. Nothing was started or changed |
-| `Paperless already has data, skipped.` or `Uptime Kuma already has data, skipped.` | The script didn't change that app. That's normal when you run it a second time. If it says this the first time, the app was started before the script and made its own new database, so your old one isn't loaded |
-| `pg_restore: error: could not read from input file` | The Paperless export is damaged. Nothing was loaded. Restore `db-exports` from another backup and run the script again |
-| `permission denied` from Docker | Your user isn't in the `docker` group yet, or you haven't logged in again |
-| `Permission denied` when you copy a restored file | Put `sudo` in front of `cp` |
-| `Host validation failed` in Homepage | Change `HOMEPAGE_ALLOWED_HOSTS` in its compose file to the address in your browser, then run `docker compose up -d` |
-| `Bad Request (400)` in Paperless | Change `PAPERLESS_URL` in `docker-compose.env`, then run `docker compose up -d`. `docker compose restart` isn't enough |
-
-## Apps that keep files in a Docker volume, and the official Paperless file
-
-Backrest only sees `/opt/stacks`. If `docker inspect` shows `/var/lib/docker/volumes/...` for files that aren't a database, I move those files into the app's own folder. After that they're backed up and restored like everything else in this guide.
-
-I ran these steps with the official file of Paperless-ngx 3.6.3 and 14 documents, made a backup, and restored it on the new server. All the documents came back. I typed the restore commands by hand there, and the restore script does the same steps. The steps only copy, so your old volumes stay as they were.
-
-The official Paperless file for PostgreSQL has four volumes:
-
-| Volume | What is in it | What to do |
-|---|---|---|
-| `media` | your documents | move it into the folder |
-| `data` | search index and other files | move it into the folder |
-| `pgdata` | the live database | leave it, the export covers it |
-| `redisdata` | short-lived tasks | leave it |
-
-See what your volumes are called. With the official `.env` file they start with `paperless_`:
-
-```bash
-docker volume ls
-```
-
-Go to the folder with your Paperless compose file and stop it. Don't add `-v` to this command, because that deletes the volumes.
-
-```bash
-docker compose down
-```
-
-If the folder isn't in `/opt/stacks` yet, move it there now. Move the whole folder and keep its name, because the hidden `.env` file has to come along. Mine is `paperless-ngx`:
-
-```bash
-sudo mv ~/paperless-ngx /opt/stacks/
-cd /opt/stacks/paperless-ngx
-ls
-```
-
-There must not be a folder called `data` or `media` in it yet. Copy both volumes:
-
-```bash
-sudo cp -a \
-  /var/lib/docker/volumes/paperless_data/_data data
-sudo cp -a \
-  /var/lib/docker/volumes/paperless_media/_data media
-```
-
-In the compose file, under `webserver`, put `./` in front of these two and leave all other lines alone:
-
-```yaml
-      - ./data:/usr/src/paperless/data
-      - ./media:/usr/src/paperless/media
-```
-
-Start it again, sign in, and open a few documents:
-
-```bash
-docker compose up -d
-```
-
-Run the `docker inspect` command from part 3 again. Both paths have to start with `/opt/stacks` now. Keep the old volumes until you've made a backup and restored a document from it.
-
-The rest of the guide stays the same. The container is still called `paperless-db-1`, and the `pgdata` line under Excludes does no harm. The official file uses port 8000 where mine uses 8010.
-
-The official file also says `paperless-ngx:latest`. I'd write the version you're running in its place, so a restore brings back the same version your export came from.
-
-If `docker ps` shows no Paperless database container, your Paperless uses SQLite, and the Paperless lines in my script don't fit. I haven't tested that setup, so this guide doesn't cover it.
-
-For another app it's the same idea: stop it, copy the volume into its folder, put the folder in its compose file in place of the volume, and start it. I've only done it with Paperless, so check that your app still has everything before you delete an old volume.
-
-## Apps with other databases
-
-Look at the image of the database container in `docker ps`. Each app needs three things: lines in `backup-databases.sh`, its file name in the check, and an exclude if its live database is in `/opt/stacks`. `restore-databases.sh` only knows Paperless and Uptime Kuma, so another app comes back with the commands below, before its first start.
-
-Add the lines above `# Last step`. `MYAPP`, `MYUSER` and `MYDATABASE` are stand-ins. The user and database names are in the app's compose file or its `.env` file.
-
-I ran the PostgreSQL way with Paperless and the SQLite way with Uptime Kuma. I haven't run them with other apps, and I haven't run the MariaDB and MySQL lines at all. Whatever you use, restore it once on a test machine before you rely on it.
-
-### PostgreSQL
-
-```bash
-# MYAPP (PostgreSQL)
-docker exec MYAPP-db \
-  pg_dump -U MYUSER -Fc MYDATABASE > db-exports/myapp.tmp
-mv db-exports/myapp.tmp db-exports/myapp.dump
-```
-
-On a new server, go into the app's folder, start only its database, wait until it's ready, load the export, and then start the app. `db` is the name of the database service in its compose file:
-
-```bash
-docker compose up -d db
-until docker exec MYAPP-db \
-  pg_isready -h 127.0.0.1; do sleep 1; done
-docker exec -i MYAPP-db \
-  pg_restore -U MYUSER -d MYDATABASE --exit-on-error \
-  < ../db-exports/myapp.dump
-docker compose up -d
-```
-
-### MariaDB and MySQL
-
-```bash
-# MYAPP (MariaDB)
-docker exec MYAPP-db \
-  sh -c 'mariadb-dump --single-transaction -uroot -p"$MARIADB_ROOT_PASSWORD" MYDATABASE' > db-exports/myapp.tmp
-mv db-exports/myapp.tmp db-exports/myapp.dump
-```
-
-This reads the root password from the container's own settings, so you don't have to write it in the script. Check what it's called in the app's compose file, because many use `MYSQL_ROOT_PASSWORD` with MariaDB too. For MySQL, also write `mysqldump` in place of `mariadb-dump`.
-
-On a new server, start only the database and wait until `docker logs MYAPP-db` says `ready for connections`. Then load the export and start the app. For MySQL, write `mysql` in place of `mariadb`:
-
-```bash
-docker exec -i MYAPP-db \
-  sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" MYDATABASE' \
-  < ../db-exports/myapp.dump
-docker compose up -d
-```
-
-### SQLite
-
-SQLite has no container of its own. The database is one file, often ending in `.db` or `.sqlite3`. This only works if the app's container has the `sqlite3` program in it, so check that first:
-
-```bash
-docker exec MYAPP sqlite3 --version
-```
-
-If it shows a version, add these lines with the right path to the file:
-
-```bash
-# MYAPP (SQLite)
-docker exec MYAPP sqlite3 /path/to/app.db ".backup /tmp/app.db"
-docker cp -q MYAPP:/tmp/app.db db-exports/myapp.tmp
-mv db-exports/myapp.tmp db-exports/myapp.db
-```
-
-If it says the program isn't found, this way doesn't work for that app, and this guide doesn't cover it.
-
-On a new server, go into the app's folder and copy the file in before the first start, like the script does for Uptime Kuma: `docker compose create`, then `docker cp ../db-exports/myapp.db MYAPP:/path/to/app.db`, then `docker compose up -d`.
-
-### The check
-
-Add the new file name to the `for` line in the hook. With a PostgreSQL app added it looks like this:
-
-```bash
-for f in last-success paperless.dump kuma.db myapp.dump; do
-```
-
-Run the export and click Backup Now after every change, and look for the new file in the Snapshot Browser.
 
 ## Renewing the certificate
 
@@ -1123,12 +733,12 @@ The storage login is saved in Backrest and can also delete backups, so somebody 
 Every few months, restore one file as in part 5, so you know it still works.
 
 
-Backrest add repo error fix (UI BUG FOR SCHEMA: VERSION 7):
+## Backrest add repo error fix (UI BUG FOR SCHEMA: VERSION 7):
 
 TLS, authentication, and --private-repos routing to rest:https://homeserver:***@192.168.1.227:8000/homeserver/ are all working now. Fatal: repository does not exist: unable to open config file: <config/> does not exist simply means the repository has not been initialized yet.
 
 
-Initialize and Register the Repository(mAIN Docker Server/Arch):
+## Initialize and Register the Repository(MAIN Docker Server/Arch):
 
 ```bash
 
@@ -1221,7 +831,7 @@ docker compose start
 If python3 -m json.tool prints nothing, the JSON syntax is valid. Open the Backrest UI, click on backupbox, and run Stats or Check—it should read c8d96ebd09 cleanly without any unknown field error.
 
 
-Backup Plan:
+## Backup Plan:
 
 
 Because your compose.yaml mounts /home/nana/docker/ to /stacks:ro inside the Backrest container, Backrest will back up all your Docker stacks (including technitium-dns1, technitium-dns2, Traefik, Authelia, CrowdSec, and Backrest's own config) in one plan. The main things to get right are excluding Backrest's own hot cache/tmp files (which bloat repos and cause warnings) and setting a sane GFS (Grandfather-Father-Son) retention policy so rest-server on the Proxmox LXC stays lean.
@@ -1243,7 +853,7 @@ Backup Flags     `--one-file-system`                Prevents accidentally crossi
                                                     you add any later.
 
 
-Exclusions (Exclude Patterns)
+## Exclusions (Exclude Patterns)
 Backrest passes these directly to restic --exclude. Paste these one per line to skip volatile caches, temp files, and redundant runtime data:
 
 ```bash
