@@ -20,46 +20,6 @@ I ran it in my lab in December 2026 with these versions:
 
 A few parts go further than what I ran in my lab. Those say so where they start, so try them on something you can afford to lose first.
 
-## Contents
-
-- [Back up your Docker apps with Backrest, and bring them back on a new server](#back-up-your-docker-apps-with-backrest-and-bring-them-back-on-a-new-server)
-  - [Contents](#contents)
-  - [What you need](#what-you-need)
-    - [Docker](#docker)
-    - [Your apps](#your-apps)
-    - [When the machines don't know each other's names](#when-the-machines-dont-know-each-others-names)
-  - [1. Set up the backup box](#1-set-up-the-backup-box)
-    - [The folder and the compose file](#the-folder-and-the-compose-file)
-    - [The certificate](#the-certificate)
-    - [Start it](#start-it)
-    - [The storage login](#the-storage-login)
-  - [2. Install and connect Backrest](#2-install-and-connect-backrest)
-    - [The folder and the compose file](#the-folder-and-the-compose-file-1)
-    - [Get the certificate and compare it](#get-the-certificate-and-compare-it)
-    - [Start it and set up the page](#start-it-and-set-up-the-page)
-    - [Add the repository](#add-the-repository)
-    - [What to keep outside this server](#what-to-keep-outside-this-server)
-  - [3. Prepare the databases](#3-prepare-the-databases)
-    - [Install \& Schedule with cronie](#install--schedule-with-cronie)
-  - [5. Get one file back](#5-get-one-file-back)
-  - [6. Rebuild everything on a new server](#6-rebuild-everything-on-a-new-server)
-    - [Docker and Backrest](#docker-and-backrest)
-    - [The old backups](#the-old-backups)
-    - [Restore files](#restore-files)
-    - [The new name](#the-new-name)
-    - [Homepage](#homepage)
-    - [Paperless-ngx and Uptime Kuma](#paperless-ngx-and-uptime-kuma)
-  - [What about the whole server?](#what-about-the-whole-server)
-    - [Let Backrest see the two folders](#let-backrest-see-the-two-folders)
-    - [A second plan](#a-second-plan)
-  - [Renewing the certificate](#renewing-the-certificate)
-  - [Moving from http to https](#moving-from-http-to-https)
-  - [Protecting Backrest's own page](#protecting-backrests-own-page)
-  - [What this doesn't cover](#what-this-doesnt-cover)
-  - [Backrest add repo error fix (UI BUG FOR SCHEMA: VERSION 7):](#backrest-add-repo-error-fix-ui-bug-for-schema-version-7)
-  - [Initialize and Register the Repository(MAIN Docker Server/Arch):](#initialize-and-register-the-repositorymain-docker-serverarch)
-  - [Backup Plan:](#backup-plan)
-  - [Exclusions (Exclude Patterns)](#exclusions-exclude-patterns)
 
 ## What you need
 
@@ -232,7 +192,7 @@ This is on the Docker server.
 ### The folder and the compose file
 
 ```bash
-cd /opt/stacks
+cd /home/nana/docker
 ls
 mkdir backrest
 cd backrest
@@ -248,22 +208,37 @@ services:
     container_name: backrest
     hostname: backrest
     restart: unless-stopped
-    ports:
-      - 9898:9898
     environment:
       BACKREST_DATA: /data
       BACKREST_CONFIG: /config/config.json
       XDG_CACHE_HOME: /cache
       TMPDIR: /tmp
-      TZ: Etc/UTC
+      TZ: America/Chicago
     volumes:
       - ./data:/data
       - ./config:/config
       - ./cache:/cache
       - ./tmp:/tmp
       - ./certs:/certs:ro
-      - /opt/stacks:/stacks:ro
+      - /home/nana/docker:/stacks:ro
       - ./restore:/restore
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.backrest.rule=Host(`backrest.linuxpad.blog`)"
+      - "traefik.http.routers.backrest.entrypoints=https"
+      - "traefik.http.routers.backrest.tls=true"
+      - "traefik.http.routers.backrest.tls.certresolver=le"
+      - "traefik.http.routers.backrest.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.backrest.loadbalancer.server.port=9898"
+
+
+networks:
+  traefik:
+    external: true
 ```
 
 Check two lines before you save it.
@@ -276,7 +251,7 @@ timedatectl
 
 Copy the name behind `Time zone:`, without the part in brackets, and put it in place of `Etc/UTC`. The database export follows the server's clock and Backrest follows this line, so they have to be the same. If you change it later, run `docker compose up -d` again.
 
-The second is `/opt/stacks:/stacks:ro`. If your apps are somewhere else, change only the left side. `ro` means read-only, so Backrest can copy your files but can't change them.
+The second is `/home/nana/docker:/stacks:ro`. If your apps are somewhere else, change only the left side. `ro` means read-only, so Backrest can copy your files but can't change them.
 
 `restore` is the folder where files land when you get them back.
 
@@ -331,7 +306,7 @@ The last part of the address is the username from `create_user`, because that lo
 
 Save the repository password right away. It's what encrypts your backups, and nobody can reset it for you.
 
-Under Env Vars, click Add for each of these three lines:
+Under Env Vars, click Add for this line:
 
 ```
 SSL_CERT_FILE=/certs/backupbox.crt
