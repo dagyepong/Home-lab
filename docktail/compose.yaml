@@ -25,7 +25,7 @@ services:
       - docktail.service.name=tools
       - docktail.service.port=80
       - docktail.service.service-port=443
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.tools.middlewares=crowdsec@file"
 
     restart: unless-stopped
 
@@ -44,7 +44,7 @@ services:
       - docktail.service.name=dockhand
       - docktail.service.port=3000
       - docktail.service.service-port=443
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.dockhand.middlewares=crowdsec@file"
 
     volumes:
       - dockhand_data:/app/data
@@ -60,7 +60,7 @@ services:
       - docktail.service.name=flare
       - docktail.service.port=5005
       - docktail.service.service-port=443
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.flare.middlewares=crowdsec@file"
 
     volumes:
       - ./app:/app
@@ -81,7 +81,7 @@ services:
       - "traefik.http.routers.traefik-manager.entrypoints=https"
       - "traefik.http.routers.traefik-manager.tls=true"
       - "traefik.http.services.traefik-manager.loadbalancer.server.port=5000"
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.traefik-manager.middlewares=crowdsec@file"
 
       - "docktail.service.enable=true"
       - "docktail.service.name=traefik-manager"
@@ -105,7 +105,7 @@ services:
       - docktail.service.name=pwgen
       - docktail.service.port=5069
       - docktail.service.service-port=443
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.pwgen.middlewares=crowdsec@file"
 
 
   picoshare:
@@ -119,7 +119,7 @@ services:
       - docktail.service.name=picoshare
       - docktail.service.port=4001
       - docktail.service.service-port=443
-      - "traefik.http.routers.headplane.middlewares=crowdsec@file"
+      - "traefik.http.routers.picoshare.middlewares=crowdsec@file"
 
     restart: unless-stopped
     volumes:
