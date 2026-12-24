@@ -16,7 +16,7 @@ services:
       - ./cache:/cache
       - ./tmp:/tmp
       - ./certs:/certs:ro
-      - /opt/stacks:/stacks:ro
+      - /home/nana/docker:/stacks:ro
       - ./restore:/restore
     networks:
       - traefik

@@ -1221,3 +1221,55 @@ docker compose start
 If python3 -m json.tool prints nothing, the JSON syntax is valid. Open the Backrest UI, click on backupbox, and run Stats or Check—it should read c8d96ebd09 cleanly without any unknown field error.
 
 
+Backup Plan:
+
+
+Because your compose.yaml mounts /home/nana/docker/ to /stacks:ro inside the Backrest container, Backrest will back up all your Docker stacks (including technitium-dns1, technitium-dns2, Traefik, Authelia, CrowdSec, and Backrest's own config) in one plan. The main things to get right are excluding Backrest's own hot cache/tmp files (which bloat repos and cause warnings) and setting a sane GFS (Grandfather-Father-Son) retention policy so rest-server on the Proxmox LXC stays lean.
+
+1. Plan Settings (in Backrest UI → Add Plan)
+
+Field       Recommended Value                       Why
+
+Plan ID         `arch-stacks`                       Clear, single-purpose name for the /stacks mount.
+
+Repo            `backupbox`                         Targets your initialized c8d96ebd09 repo on 192.168.1.227:8000
+
+Paths            `/stacks`                          Matches your read-only bind mount - /home/nana/docker/:/stacks:ro
+
+Schedule (Cron)  `0 3 * * *`                        Runs daily at 3:00 AM America/Chicago (low I/O window).
+
+Backup Flags     `--one-file-system`                Prevents accidentally crossing into nested bind mounts or virtual filesystems if   
+
+                                                    you add any later.
+
+
+Exclusions (Exclude Patterns)
+Backrest passes these directly to restic --exclude. Paste these one per line to skip volatile caches, temp files, and redundant runtime data:
+
+```bash
+
+/stacks/backrest/cache
+/stacks/backrest/tmp
+/stacks/backrest/restore
+**/cache/**
+**/tmp/**
+**/logs/*.log
+**/*.sock
+**/*.pid
+```
+
+Why skip backrest/cache and backrest/tmp: Those hold restic's own index cache and scratch files—backing them up wastes space and triggers file-changed-during-read warnings.
+
+Note on SQLite/Databases: For stacks with active SQLite databases (like Backrest's oplog in /stacks/backrest/data or Authelia/CrowdSec state), backing them up live usually works, but adding a quick pre-backup hook or keeping a periodic dump ensures zero mid-write corruption.
+
+
+Retention Policy (Retention Policy in the Plan)
+Use a standard GFS (count-based) policy so you can roll back a bad config change from this week or recover a deleted stack from months ago without filling up the LXC disk:
+
+
+Prune & Check Schedule (on the backupbox Repo settings)
+Retention (forget) only removes snapshot pointers—prune actually frees disk space on 192.168.1.227. Configure these on the backupbox repo itself:
+
+Prune Policy: Run Weekly (e.g., Sundays at 4:00 AM — 0 4 * * 0, after the 3:00 AM backup finishes) with Max Unused: 10% so restic doesn't repack unnecessarily on small changes.
+
+Check Policy: Run Monthly (e.g., 0 5 1 * *) with a small data subset (5% or default metadata check) to verify repository integrity and catch silent disk corruption on the LXC.
