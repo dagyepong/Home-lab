@@ -90,6 +90,7 @@ services:
     volumes:
       - ./config:/app/config
       - ./backups:/app/backups
+      - /home/nana/docker/traefik/ssl/acme.json:/app/acme.json:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro # <--- Optional: helps it inspect Docker providers directly if needed
       ####  When prompted for the Traefik API URL, ensure it points to http://traefik:8080 (since they are both on the shared traefik network).
       #### Traefik Manager URL: traefik-manager.tail9f20b.ts.net
