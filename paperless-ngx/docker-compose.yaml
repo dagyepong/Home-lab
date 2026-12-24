@@ -86,18 +86,13 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
-      - "traefik.http.routers.paperless-http.entrypoints=http"
-      - "traefik.http.routers.paperless-http.middlewares=redir-https"
-      - "traefik.http.routers.paperless-http.rule=Host(`paperless.linuxpad.blog`)"
-      - "traefik.http.routers.paperless-http.service=noop@internal"
-      - "traefik.http.routers.paperless-https.entrypoints=https"
-      - "traefik.http.routers.paperless-https.tls=true"
-      - "traefik.http.routers.paperless-https.middlewares=gzip"
-      - "traefik.http.routers.paperless-https.rule=Host(`paperless.linuxpad.blog`)"
-      - "traefik.http.services.paperless-backend.loadbalancer.server.scheme=http"
-      - "traefik.http.services.paperless-backend.loadbalancer.server.port=8000"
-      - "traefik.http.routers.paperless-https.middlewares=authelia@docker"
 
+      - "traefik.http.routers.paperless.rule=Host(`paperless.example.com`)"
+      - "traefik.http.routers.paperless.entrypoints=https"
+      - "traefik.http.routers.paperless.tls=true"
+      - "traefik.http.routers.paperless.tls.certresolver=le"
+      - "traefik.http.routers.paperless.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.paperless.loadbalancer.server.port=8000"
 
   gotenberg:
     image: docker.io/gotenberg/gotenberg:7.10
