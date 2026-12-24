@@ -22,21 +22,59 @@ A few parts go further than what I ran in my lab. Those say so where they start,
 
 ## Contents
 
-- [What you need](#what-you-need)
-- [1. Set up the backup box](#1-set-up-the-backup-box)
-- [2. Install and connect Backrest](#2-install-and-connect-backrest)
-- [3. Prepare the databases](#3-prepare-the-databases)
-- [4. The plan and the first backup](#4-the-plan-and-the-first-backup)
-- [5. Get one file back](#5-get-one-file-back)
-- [6. Rebuild everything on a new server](#6-rebuild-everything-on-a-new-server)
-- [What about the whole server?](#what-about-the-whole-server)
-- [Error messages](#error-messages)
-- [Apps that keep files in a Docker volume, and the official Paperless file](#apps-that-keep-files-in-a-docker-volume-and-the-official-paperless-file)
-- [Apps with other databases](#apps-with-other-databases)
-- [Renewing the certificate](#renewing-the-certificate)
-- [Moving from http to https](#moving-from-http-to-https)
-- [Protecting Backrest's own page](#protecting-backrests-own-page)
-- [What this doesn't cover](#what-this-doesnt-cover)
+- [Back up your Docker apps with Backrest, and bring them back on a new server](#back-up-your-docker-apps-with-backrest-and-bring-them-back-on-a-new-server)
+  - [Contents](#contents)
+  - [What you need](#what-you-need)
+    - [Docker](#docker)
+    - [Your apps](#your-apps)
+    - [When the machines don't know each other's names](#when-the-machines-dont-know-each-others-names)
+  - [1. Set up the backup box](#1-set-up-the-backup-box)
+    - [The folder and the compose file](#the-folder-and-the-compose-file)
+    - [The certificate](#the-certificate)
+    - [Start it](#start-it)
+    - [The storage login](#the-storage-login)
+  - [2. Install and connect Backrest](#2-install-and-connect-backrest)
+    - [The folder and the compose file](#the-folder-and-the-compose-file-1)
+    - [Get the certificate and compare it](#get-the-certificate-and-compare-it)
+    - [Start it and set up the page](#start-it-and-set-up-the-page)
+    - [Add the repository](#add-the-repository)
+    - [What to keep outside this server](#what-to-keep-outside-this-server)
+  - [3. Prepare the databases](#3-prepare-the-databases)
+    - [See where each app keeps its data](#see-where-each-app-keeps-its-data)
+    - [The export script](#the-export-script)
+    - [The restore script](#the-restore-script)
+    - [Run it every night](#run-it-every-night)
+  - [4. The plan and the first backup](#4-the-plan-and-the-first-backup)
+    - [Add the plan](#add-the-plan)
+    - [Add the check](#add-the-check)
+    - [Make the first backup](#make-the-first-backup)
+  - [5. Get one file back](#5-get-one-file-back)
+  - [6. Rebuild everything on a new server](#6-rebuild-everything-on-a-new-server)
+    - [Docker and Backrest](#docker-and-backrest)
+    - [The old backups](#the-old-backups)
+    - [The files](#the-files)
+    - [The new name](#the-new-name)
+    - [Homepage](#homepage)
+    - [Paperless-ngx and Uptime Kuma](#paperless-ngx-and-uptime-kuma)
+    - [The nightly backup](#the-nightly-backup)
+  - [What about the whole server?](#what-about-the-whole-server)
+    - [Let Backrest see the two folders](#let-backrest-see-the-two-folders)
+    - [A second plan](#a-second-plan)
+    - [Get a file back](#get-a-file-back)
+    - [If you want the exact same server back](#if-you-want-the-exact-same-server-back)
+  - [Error messages](#error-messages)
+    - [Test Configuration](#test-configuration)
+    - [Everything else](#everything-else)
+  - [Apps that keep files in a Docker volume, and the official Paperless file](#apps-that-keep-files-in-a-docker-volume-and-the-official-paperless-file)
+  - [Apps with other databases](#apps-with-other-databases)
+    - [PostgreSQL](#postgresql)
+    - [MariaDB and MySQL](#mariadb-and-mysql)
+    - [SQLite](#sqlite)
+    - [The check](#the-check)
+  - [Renewing the certificate](#renewing-the-certificate)
+  - [Moving from http to https](#moving-from-http-to-https)
+  - [Protecting Backrest's own page](#protecting-backrests-own-page)
+  - [What this doesn't cover](#what-this-doesnt-cover)
 
 ## What you need
 
@@ -1083,3 +1121,103 @@ A fire or a theft can take both machines, so keep one more copy of anything you 
 The storage login is saved in Backrest and can also delete backups, so somebody who takes over the Docker server could do that too. rest-server has an append-only mode against this. I haven't tested it, and cleaning up old backups has to be done differently with it.
 
 Every few months, restore one file as in part 5, so you know it still works.
+
+
+Backrest add repo error fix (UI BUG FOR SCHEMA: VERSION 7):
+
+TLS, authentication, and --private-repos routing to rest:https://homeserver:***@192.168.1.227:8000/homeserver/ are all working now. Fatal: repository does not exist: unable to open config file: <config/> does not exist simply means the repository has not been initialized yet.
+
+
+Initialize and Register the Repository(mAIN Docker Server/Arch):
+
+```bash
+
+docker exec -it backrest /bin/restic --insecure-tls -r 'rest:https://homeserver:akwasi123@192.168.1.227:8000/homeserver/' init
+```
+This server ip is from rest-server(Proxmox Lxc). Change the IP when needed.
+
+
+Verification: Prompts for a restic repository encryption password (keep this separate from backrest psswd), confirms it twice, and prints
+created restic repository ....
+
+Confirm restic can read the new config
+Verify repo:
+
+```bash
+docker exec -it backrest /bin/restic --insecure-tls -r 'rest:https://homeserver:akwasi123@192.168.1.227:8000/homeserver/' cat config
+```
+
+Verification: Prints the repository config JSON instead of <config/> does not exist.
+
+3.Add the repository in Backrest:Backrest UI.Repo URI: rest:[https://homeserver:akwasi123@192.168.1.227:8000/homeserver/](https://homeserver:akwasi123@192.168.1.227:8000/homeserver/)Password: The restic repository encryption password you just created in Step 1.Flags / Env: Add --insecure-tls (or mount backupbox.crt into ./certs and set SSL_CERT_FILE=/certs/backupbox.crt so you can drop --insecure-tls).Verification: Backrest saves the repo and Check / Stats succeeds without 401, 400, or cat failed errors. Or bypass this and skip to config.json FIX.
+
+
+
+
+
+1. Stop Backrest (Arch-server/Main Docker Server):
+
+```bash
+cd /home/nana/docker/backrest
+docker compose stop
+```
+
+2. Edit config.json
+Open /home/nana/docker/backrest/config/config.json with nano (use sudo or doas since it's owned by root):
+
+```bash
+
+sudo nano /home/nana/docker/backrest/config/config.json
+```
+
+Add the "repos" block right before the final } (make sure there is a comma after the closing } of "sync"):
+
+```json
+
+{
+  "modno": 1,
+  "version": 7,
+  "instance": "homeserver",
+  "auth": {
+    "users": [
+      {
+        "name": "nana",
+        "passwordBcrypt": "JDJhJDEwJHBxZ1FmWDJVOHhrSkRUdDE4Z1J6Zy5DanU2L1BSeWVERzBwU3ZrWmFvWEJNb0lhN285c3pH"
+      }
+    ]
+  },
+  "sync": {
+    "identity": {
+      "keyId": "ed25519.S5nDXH_KZk4dtZYahI86BDHV_p71ZEkA6fSUKQn1oq0",
+      "ed25519priv": "+jcBhsHZLc59uRG7eoA8hjyu5xpmgxuzg7KW7dsg9X0",
+      "ed25519pub": "8F4RU6I2mDTG3GhTGXdB6OIbZ8jJics3+CpImUbZrg8"
+    }
+  },
+  "repos": [
+    {
+      "id": "backupbox",
+      "uri": "rest:https://homeserver:akwasi123@192.168.1.227:8000/homeserver/",
+      "password": "YOUR_RESTIC_ENCRYPTION_PASSWORD",
+      "env": [
+        "SSL_CERT_FILE=/certs/backupbox.crt"
+      ]
+    }
+  ]
+}
+
+```
+
+NOTE: Replace YOUR_RESTIC_ENCRYPTION_PASSWORD with the repository encryption password you chose during restic init
+
+3. Validate JSON & Start Backrest:
+
+```bash
+
+sudo python3 -m json.tool /home/nana/docker/backrest/config/config.json > /dev/null
+docker compose start
+
+```
+
+If python3 -m json.tool prints nothing, the JSON syntax is valid. Open the Backrest UI, click on backupbox, and run Stats or Check—it should read c8d96ebd09 cleanly without any unknown field error.
+
+
