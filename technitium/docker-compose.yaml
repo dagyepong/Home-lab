@@ -48,6 +48,10 @@ services:
       - traefik.http.services.dns1.loadbalancer.server.scheme=https
       - traefik.http.services.dns1.loadbalancer.server.port=53443
       - traefik.http.services.dns1.loadbalancer.serversTransport=insecureSkipVerify@file
+      - docktail.service.enable=true
+      - docktail.service.name=dockhand
+      - docktail.service.port=53443
+      - docktail.service.service-port=443
 
   technitium-dns2:
     image: technitium/dns-server:latest
@@ -98,6 +102,10 @@ services:
       - traefik.http.services.dns2.loadbalancer.server.scheme=https
       - traefik.http.services.dns2.loadbalancer.server.port=53443
       - traefik.http.services.dns2.loadbalancer.serversTransport=insecureSkipVerify@file
+      - docktail.service.enable=true
+      - docktail.service.name=dockhand
+      - docktail.service.port=53443
+      - docktail.service.service-port=443
 
 networks:
   traefik:
