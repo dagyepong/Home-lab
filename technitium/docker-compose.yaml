@@ -1,45 +1,86 @@
-version: "3.9"
+x-hardening: &hardening
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
 
-# ========================
-# Technitium DNS Server
-# Integrated with existing Traefik & Authelia stack
-# ========================
 services:
-  technitium:
+  technitium-dns1:
+    <<: *hardening
     image: technitium/dns-server:latest
-    container_name: technitium
-    restart: unless-stopped
-    hostname: dns-server
-
+    container_name: technitium-dns1
+    hostname: dns1
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - FOWNER
     environment:
-      - TZ=Asia/Shanghai
-      # Optional initial domain and admin password (only used if no config exists)
-      # - DNS_SERVER_DOMAIN=dns.linuxpad.blog
-      # - DNS_SERVER_ADMIN_PASSWORD=ChangeMe!
-
+      DNS_SERVER_DOMAIN: dns1.linuxpad.blog
+      DNS_SERVER_WEB_SERVICE_HTTP_PORT: "5380"
+      DNS_SERVER_WEB_SERVICE_HTTPS_PORT: "53443"
+      DNS_SERVER_LOG_FOLDER_PATH: /var/log/technitium/dns
+      TZ: America/New_York
+    ports:
+      - "5354:53/udp"
+      - "5354:53/tcp"
+      - "5380:5380/tcp"
+      - "53443:53443/tcp"
     volumes:
-      - technitium_config:/etc/dns/config  # persistent configuration & data
-
+      - ./data/dns1:/etc/dns
+      - ./logs/dns1:/var/log/technitium
+    tmpfs:
+      - /tmp
+      - /run
     networks:
       - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.technitium-dns1.rule=Host(`dns1.linuxpad.blog`)"
+      - "traefik.http.routers.technitium-dns1.entrypoints=https"
+      - "traefik.http.routers.technitium-dns1.tls=true"
+      - "traefik.http.routers.technitium-dns1.tls.certresolver=le"
+      - "traefik.http.routers.technitium-dns1.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.technitium-dns1.loadbalancer.server.port=5380"
 
+  technitium-dns2:
+    <<: *hardening
+    image: technitium/dns-server:latest
+    container_name: technitium-dns2
+    hostname: dns2
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - FOWNER
+    environment:
+      DNS_SERVER_DOMAIN: dns2.linuxpad.blog
+      DNS_SERVER_WEB_SERVICE_HTTP_PORT: "5381"
+      DNS_SERVER_WEB_SERVICE_HTTPS_PORT: "53444"
+      DNS_SERVER_LOG_FOLDER_PATH: /var/log/technitium/dns
+      TZ: America/New_York
     ports:
-      # Standard DNS
-      - "53:53/udp"
-      - "53:53/tcp"
-      # Optional secure DNS protocols (uncomment as needed)
-      # - "853:853/tcp"         # DNS-over-TLS
-      # - "443:443/udp"         # DNS-over-HTTPS (HTTP/3)
-      # - "80:80/tcp"           # DNS-over-HTTP
-      # - "8053:8053/tcp"       # DNS-over-HTTP for reverse proxy
-      # - "67:67/udp"           # DHCP server
-
-
-volumes:
-  technitium_config:
-    driver: local
+      - "5353:53/udp"
+      - "5353:53/tcp"
+      - "5381:5381/tcp"
+      - "53444:53444/tcp"
+    volumes:
+      - ./data/dns2:/etc/dns
+      - ./logs/dns2:/var/log/technitium
+    tmpfs:
+      - /tmp
+      - /run
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.technitium-dns2.rule=Host(`dns2.linuxpad.blog`)"
+      - "traefik.http.routers.technitium-dns2.entrypoints=https"
+      - "traefik.http.routers.technitium-dns2.tls=true"
+      - "traefik.http.routers.technitium-dns2.tls.certresolver=le"
+      - "traefik.http.routers.technitium-dns2.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.technitium-dns2.loadbalancer.server.port=5381"
 
 networks:
   traefik:
     external: true
-    name: traefik   # must match your existing Traefik network name
