@@ -1,0 +1,37 @@
+services:
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:v1.15.1
+    container_name: backrest
+    hostname: backrest
+    restart: unless-stopped
+    environment:
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      XDG_CACHE_HOME: /cache
+      TMPDIR: /tmp
+      TZ: America/Chicago
+    volumes:
+      - ./data:/data
+      - ./config:/config
+      - ./cache:/cache
+      - ./tmp:/tmp
+      - ./certs:/certs:ro
+      - /opt/stacks:/stacks:ro
+      - ./restore:/restore
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+
+      - "traefik.http.routers.backrest.rule=Host(`backrest.linuxpad.blog`)"
+      - "traefik.http.routers.backrest.entrypoints=https"
+      - "traefik.http.routers.backrest.tls=true"
+      - "traefik.http.routers.backrest.tls.certresolver=le"
+      - "traefik.http.routers.backrest.middlewares=crowdsec@file,authelia@docker"
+      - "traefik.http.services.backrest.loadbalancer.server.port=9898"
+
+
+networks:
+  traefik:
+    external: true

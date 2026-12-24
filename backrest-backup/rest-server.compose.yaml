@@ -1,0 +1,16 @@
+services:
+  rest-server:
+    image: restic/rest-server:latest
+    container_name: rest-server
+    restart: unless-stopped
+    ports:
+      - 8000:8000
+    environment:
+      OPTIONS: >-
+        --private-repos
+        --tls
+        --tls-cert /certs/backupbox.crt
+        --tls-key /certs/backupbox.key
+    volumes:
+      - ./data:/data
+      - ./certs:/certs:ro
