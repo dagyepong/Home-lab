@@ -192,7 +192,7 @@ services:
       - "--certificatesresolvers.le.acme.dnschallenge.propagation.delayBeforeChecks=30"
 
     environment:
-      TZ: Asia/Shanghai
+      TZ: America/Chicago
       CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN}
 
     volumes:
